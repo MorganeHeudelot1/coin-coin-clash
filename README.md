@@ -1,0 +1,51 @@
+# Coin-Coin Clash
+
+Le jeu de combat des canards du coding club : éjecte ton adversaire de l'arène !
+
+## ▶ [Jouer maintenant](https://morganeheudelot1.github.io/coin-coin-clash/)
+
+Rien à installer, aucun compte à créer. Il faut un **ordinateur avec un clavier** et un navigateur à jour (Chrome, Edge ou Firefox).
+
+## Comment jouer
+
+1. Clique sur **Combat**.
+2. Choisis ton canard, puis celui de l'adversaire.
+3. Clique sur **Au combat**.
+
+Plus un canard a un pourcentage élevé, plus il s'envole loin. Le dernier qui a encore des vies gagne.
+
+| Action | Seul | Duel, joueur 1 | Duel, joueur 2 |
+|---|---|---|---|
+| Bouger, viser | `Z Q S D` ou flèches | `Z Q S D` | Flèches |
+| Sauter (2 fois) | `Espace` | `Espace` | `I` |
+| Attaque | `J` | `F` | `K` |
+| Coup spécial | `K` | `G` | `L` |
+| Coup chargé (maintenir) | `L` | `H` | `M` |
+| Bouclier, esquive | `Maj` | `R` | `O` |
+
+**À retenir :** chaque attaque change selon la direction tenue. Si tu tombes, fais `Z` + `K` pour revenir dans l'arène.
+
+## Ça ne marche pas ?
+
+- **Le jeu est lent :** ferme les autres onglets et réduis la fenêtre.
+- **Pas de son :** clique une fois dans la page et vérifie le bouton « Son ».
+- **Pas d'internet pendant l'atelier :** sur cette page, clique sur **Code**, puis **Download ZIP**. Décompresse le dossier et double-clique sur `index.html`.
+
+## Pour les curieux du code
+
+Le jeu est en JavaScript, sans bibliothèque ni étape de compilation.
+
+| Fichier | Rôle |
+|---|---|
+| `combat.js` | Règles, coups, fiches des canards et ordinateur |
+| `canards.js` | Modèles 3D et animations |
+| `rendu.js` | Moteur d'affichage 3D (WebGL2) |
+| `jeu.js` | Menus, clavier, sons, décor et effets |
+| `modeles.js` | Pièces 3D allégées |
+| `tests/equilibrage.js` | Combats simulés : `node tests/equilibrage.js` |
+
+**Ajouter un canard :** une fiche dans `FICHES` (`combat.js`) et un modèle dans `construire` (`canards.js`).
+
+## État du projet
+
+Prototype. Prévus ensuite : combats en ligne, comptes avec pseudo et canards à débloquer par code secret.
