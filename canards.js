@@ -23,7 +23,7 @@ function construire(R, stl) {
   const doux = f => me(g => { g.lisse = 62; f(g); }), pied = (l, w, h) => doux(g => g.bloc(.06, h / 2, 0, l, h, w, .035, ORANGE));
   // --- PIXEL : plaque de pixels, vue de face
   { const u = .125;
-    K.pixel = { corpsY: .13, tete: [0, .62], aile: [0, .5, .62], pied: [.04, .13], pas: .3, rug: .38, couches: 1, lacet: -1.02, acc: .98,
+    K.pixel = { corpsY: .13, tete: [0, .62], aile: [0, .5, .62], pied: [.04, .13], pas: .3, rug: .38, couches: 1, lacet: -1.02,
       corps: doux(g => plaque(g, ['.BBBBBBBB.', 'BBBBBBBBBB', 'BBBBBBBBBB', 'BBBBBBBBBB', 'BBBBBBBBBB', '.BBBBBBBB.'], u, 0, .52, PLA)),
       tetem: doux(g => plaque(g, ['....BB..', '...BB...', '.BBBBBB.', 'BBBBBBBB', 'BBBBBBBB', 'BBBBBBBB', 'BBBBBBBB', 'BBBBBBBB', '.BBBBBB.'], u, -.06, .56, PLA)),
       detail: me(g => { for (const s of [-1, 1]) g.bloc(.275, .56, s * .25, .06, .29, .25, .015, BLANC).bloc(.3, .54, s * .23, .05, .17, .15, .015, NOIR); }),
@@ -31,7 +31,7 @@ function construire(R, stl) {
       ailem: doux(g => g.bloc(0, -.14, .02, .4, .42, .13, .025, PLA).bloc(-.02, -.38, .02, .26, .16, .12, .025, PLA)), piedm: pied(.4, .24, .13) }; }
   // --- KUBIK : cubes et relief en damier
   { let q = 3; const r = () => (q = (q * 16807) % 2147483647) / 2147483647, cw = .82, ch = .7, y0 = .35;
-    K.kubik = { corpsY: .16, tete: [.06, .72], aile: [-.02, .56, .46], pied: [.08, .16], pas: .22, rug: .4, couches: 1, lacet: -.82, acc: .92,
+    K.kubik = { corpsY: .16, tete: [.06, .72], aile: [-.02, .56, .46], pied: [.08, .16], pas: .22, rug: .4, couches: 1, lacet: -.82,
       corps: doux(g => g.bloc(0, y0, 0, .74, ch, cw, .035, PLA).bloc(-.44, .5, 0, .28, .22, .4, .035, PLA)),
       corpsD: me(g => { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const h = .012 + r() * .03; if (r() < .6) g.bloc(.365, y0 + (j-1.5)*(ch-.07)/4, (i-1.5)*(cw-.07)/4, h*2+.01, (ch-.07)/4, (cw-.07)/4, .008, PLA); } }),
       tetem: doux(g => g.bloc(0, .45, 0, .92, .9, .94, .045, PLA)),
@@ -40,25 +40,10 @@ function construire(R, stl) {
       ailem: doux(g => g.bloc(-.02, -.17, 0, .46, .46, .12, .03, PLA)), piedm: pied(.46, .36, .16) }; }
   // --- TURBO NOËL : vos pièces d'impression, sans rien ajouter
   { const e = .0207, L = f => me(g => { g.lisse = 38; f(g); }), H = [17.5, 37.8];
-    K.turbo = { corpsY: 0, tete: [H[0]*e, H[1]*e], rug: .3, metal: .38, couches: 1, lacet: -.68, acc: .86, flotte: 1,
+    K.turbo = { corpsY: 0, tete: [H[0]*e, H[1]*e], rug: .3, metal: .38, couches: 1, lacet: -.68, flotte: 1,
       corps: L(g => g.modele(stl.corps, e, 0, 0, 0, SOIE)),
       tetem: L(g => g.modele(stl.casque, e, ...H, 0, SOIE)),
       becm: L(g => g.modele(stl.bec, e, ...H, 0, ORANGE).modele(stl.bord, e, ...H, 0, '#dcdad6').modele(stl.bonnet, e, ...H, 0, '#d3142c')) }; }
-  // --- accessoires pour les silhouettes mystère
-  const acc = {
-    couronne: g => { g.tour(0, 0, 0, [[.36,0],[.4,.2]], '#ffffff'); for (let i = 0; i < 6; i++) { const a = i*Math.PI/3; g.tour(Math.cos(a)*.37, .15, Math.sin(a)*.37, [[.1,0],[0,.32]], '#ffffff', 6); } },
-    haut: g => g.tour(0, 0, 0, [[0,0],[.6,0],[.6,.07],[.36,.07],[.4,.75],[0,.75]], '#ffffff'),
-    cornes: g => { for (const s of [-1,1]) for (let i = 0; i < 5; i++) g.boule(-.05*i, .02+.13*i, s*(.34+.09*i-.012*i*i), .15-.022*i, '#ffffff', 1, 8); },
-    sorcier: g => g.tour(0, 0, 0, [[0,0],[.68,0],[.68,.06],[.36,.08],[.2,.55],[.06,.95],[0,1.05]], '#ffffff'),
-    antennes: g => { for (const s of [-1,1]) g.boite(0, .22, s*.22, .05, .5, .05, '#ffffff', M.rx(s*.25)).boule(0, .5, s*.36, .13, '#ffffff'); },
-    cowboy: g => g.tour(0, 0, 0, [[0,0],[.75,.12],[.75,.17],[.38,.08],[.34,.4],[.2,.46],[0,.36]], '#ffffff', 20, 1, .8),
-    crete: g => { for (let i = 0; i < 6; i++) g.boite(.3-.13*i, .1+.12*Math.sin(i*.55), 0, .13, .5, .09, '#ffffff', M.rz(.1*i-.1)); },
-    casqueAudio: g => { for (let i = 0; i <= 10; i++) { const a = i/10*Math.PI; g.boite(0, Math.sin(a)*.5-.35, Math.cos(a)*.5, .13, .13, .17, '#ffffff'); } for (const s of [-1,1]) g.boule(0, -.42, s*.5, .24, '#ffffff', 1, 12, 1, .5); },
-    oreilles: g => { for (const s of [-1,1]) g.boule(-.05, .4, s*.2, .16, '#ffffff', 3, 10, .7, 1); },
-    helice: g => { g.boule(0, 0, 0, .38, '#ffffff', .7).boite(0, .35, 0, .05, .3, .05, '#ffffff').boite(0, .5, 0, .15, .04, 1.1, '#ffffff'); },
-    chef: g => { g.tour(0, 0, 0, [[.32,0],[.34,.3],[0,.3]], '#ffffff'); for (let i = 0; i < 6; i++) g.boule(Math.cos(i*1.05)*.22, .45, Math.sin(i*1.05)*.22, .23, '#ffffff', 1, 10); },
-  };
-  K.acc = {}; for (const k in acc) K.acc[k] = me(acc[k]);
   return K;
 }
 
@@ -121,7 +106,6 @@ function dessiner(R, K, type, f, t, o, base) {
   R.dessine(A.tetem, mt, o); R.dessine(A.becm, mt, net); if (A.detail) R.dessine(A.detail, mt, oeil);
   if (A.ailem) for (const s of [1, -1]) R.dessine(A.ailem, M.suite(mb, M.t(A.aile[0], A.aile[1], s * A.aile[2]), M.rx(-s * (p.ail + .1))), o);
   if (A.piedm) [p.p1, p.p2].forEach((q, i) => R.dessine(A.piedm, M.suite(mc, M.t(A.pied[0] + q[0], q[1], (i ? -1 : 1) * A.pas), M.rz(q[2])), net));
-  if (f.acc) R.dessine(K.acc[f.acc], M.suite(mt, M.t(0, A.acc, 0)), o);
   return mt;
 }
 return { construire, dessiner };

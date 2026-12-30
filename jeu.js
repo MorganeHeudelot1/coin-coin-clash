@@ -113,16 +113,19 @@ addEventListener('keyup', e => bas.delete(e.code)); addEventListener('blur', () 
 // ---------- Portraits et grille
 function portrait(type, o, w = 200, h = 170) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const pw = cv.width, ph = cv.height; cv.width = w * 2; cv.height = h * 2; R.vide();
-  CANARDS.dessiner(R, K, type, { i: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, dir: 1, sol: true, etat: 'libre', t: 0, lacet: K[type].lacet - .1, acc: o.acc }, .3, { sil: o.sil, });
-  R.rendre({ oeil: [.1, 1.7, 9], cible: [.1, o.acc ? 1.12 : .98, 0], fov: o.acc ? .285 : .25, ombre: 4, simple: 1 }, 0, w * 2, h * 2); c.getContext('2d').drawImage(cv, 0, 0, w, h); cv.width = pw; cv.height = ph; return c;
+  CANARDS.dessiner(R, K, type, { i: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, dir: 1, sol: true, etat: 'libre', t: 0, lacet: K[type].lacet - .1 }, .3, { sil: o.sil, });
+  R.rendre({ oeil: [.1, 1.7, 9], cible: [.1, .98, 0], fov: .25, ombre: 4, simple: 1 }, 0, w * 2, h * 2); c.getContext('2d').drawImage(cv, 0, 0, w, h); cv.width = pw; cv.height = ph; return c;
 }
 const TYPES = Object.keys(FICHES), PORT = {}; for (const t of TYPES) PORT[t] = portrait(t, {});
 const copie = t => { const c = document.createElement('canvas'), s = PORT[t]; c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s, 0, 0); return c; };
-const NB = 24, ACC = Object.keys(K.acc);
+const NB = 24;
 for (let i = 0; i < NB; i++) {
   const b = document.createElement('button'), t = TYPES[i]; b.className = 'case ' + (t ? 'ok' : 'non');
   if (t) { b.append(copie(t)); const n = document.createElement('b'); n.textContent = FICHES[t].nom; b.append(n); b.dataset.t = t; b.onclick = () => choisir(t); b.onmouseenter = b.onfocus = () => { vu = t; fiche(); }; }
-  else { b.append(portrait(TYPES[(i * 5 + (i >> 2)) % 3], { acc: ACC[i % ACC.length], sil: [.0015, .012, .16] }, 150, 150)); const q = document.createElement('i'); q.textContent = '?'; b.append(q); b.setAttribute('aria-label', 'Canard mystère numéro ' + (i + 1)); b.onclick = () => { b.classList.remove('secoue'); void b.offsetWidth; b.classList.add('secoue'); note('square', 190, 120, .12, .2); bulle('< Canard mystère n° ' + (i + 1) + ' : à débloquer lors d’une prochaine édition />'); }; }
+  else { // la même ombre floue partout : aucun indice sur les prochains canards
+    b.innerHTML = '<s></s><i>?</i>'; b.style.setProperty('--d', -(i * 37 % 60) / 10 + 's'); b.setAttribute('aria-label', 'Personnage mystère');
+    b.onclick = () => { b.classList.remove('secoue'); void b.offsetWidth; b.classList.add('secoue'); note('square', 190, 120, .12, .2); bulle('< Personnage mystère : rendez-vous à une prochaine édition />'); };
+  }
   $('grille').append(b);
 }
 
