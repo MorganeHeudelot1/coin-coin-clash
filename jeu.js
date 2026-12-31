@@ -175,7 +175,7 @@ const MODES = {
   libre: () => [{ nom: 'Toi', type: 'pixel', c: 0, h: 0 }, { nom: 'Cible', type: 'kubik', c: 1 }],
 };
 function va(e) {
-  ecran = e; for (const s of ['titre', 'choix', 'resultat', 'pause', 'touches', 'compte', 'code', 'profil', 'attente']) $(s).classList.toggle('on', s === e); $('hud').classList.toggle('on', e === 'jeu'); $('noms').hidden = e !== 'jeu' || !net; $('aide').classList.toggle('on', e === 'jeu' && mode !== 'duo' && (mode === 'libre' || !connu)); if ($('puce').textContent) $('puce').hidden = e !== 'titre' && e !== 'choix'; $('pauseB').hidden = e !== 'jeu'; enPause = false; bas.clear(); $('outils').style.visibility = '';
+  ecran = e; for (const s of ['titre', 'choix', 'resultat', 'pause', 'touches', 'compte', 'code', 'profil', 'attente', 'prive', 'salon']) $(s).classList.toggle('on', s === e); $('hud').classList.toggle('on', e === 'jeu'); $('noms').hidden = e !== 'jeu' || !net; $('aide').classList.toggle('on', e === 'jeu' && mode !== 'duo' && (mode === 'libre' || !connu)); if ($('puce').textContent) $('puce').hidden = e !== 'titre' && e !== 'choix'; $('pauseB').hidden = e !== 'jeu'; enPause = false; bas.clear(); $('outils').style.visibility = '';
   if (e === 'choix') { dessinePlaces(); vu = places[actif].type; fiche(); $('grille').children[TYPES.indexOf(vu)].focus({ preventScroll: true }); }
 }
 function fiche() {
@@ -190,12 +190,18 @@ function dessinePlaces() {
   places.forEach((p, i) => { const b = document.createElement('button'); b.className = 'place' + (i === actif ? ' on' : ''); b.style.setProperty('--c', COUL[p.c]); b.append(copie(p.type, p.couleur)); const d = document.createElement('span'); d.innerHTML = '<small></small><b></b>'; d.firstChild.textContent = p.nom + nv(p); d.lastChild.textContent = FICHES[p.type].nom; b.append(d); b.onclick = () => { actif = i; vu = p.type; dessinePlaces(); fiche(); }; z.append(b); });
   const s = (id, l, v, o) => { const d = document.createElement('label'); d.className = 'regl'; d.append(l); const e = document.createElement('select'); e.id = id; for (const [k, t] of o) e.add(new Option(t, k, false, k == v)); e.onchange = () => { reg[id] = /^\d+$/.test(e.value) ? +e.value : e.value; if (id === 'arene') cam = null; }; d.append(e); z.append(d); };
   if (mode === 'solo' || mode === 'equipe') s('niveau', 'Niveau', reg.niveau, [[1, 'Facile'], [2, 'Moyen'], [3, 'Costaud']]);
-  if (mode === 'ligne') s('format', 'Format', reg.format, [['1v1', '1 contre 1'], ['2v2', '2 contre 2']]);
+  if (mode === 'ligne' && !ENLIGNE.salon() && !ENLIGNE.invite()) s('format', 'Format', reg.format, [['1v1', '1 contre 1'], ['2v2', '2 contre 2']]);
   if (mode !== 'ligne') s('arene', 'Arène', reg.arene, [['hasard', 'Au hasard'], ['table', 'Table du coding club'], ['serveurs', 'Salle des serveurs'], ['toit', 'Toit du campus']]);
   if (mode !== 'libre' && mode !== 'ligne') s('vies', 'Vies', reg.vies, [[1, '1'], [3, '3'], [5, '5']]);
-  const g = document.createElement('button'); g.className = 'b fort'; g.id = 'go'; g.textContent = mode === 'ligne' ? 'Chercher un combat' : 'Au combat'; g.onclick = mode === 'ligne' ? () => ENLIGNE.chercher(reg.format, places[0].type, places[0].couleur) : demarrer; z.append(g);
+  const g = document.createElement('button'); g.className = 'b fort'; g.id = 'go'; g.textContent = 'Au combat'; g.onclick = demarrer; z.append(g);
+  if (mode === 'ligne') {
+    const S = ENLIGNE.salon(), I = ENLIGNE.invite(); g.textContent = S ? 'Valider ce canard' : I ? 'Rejoindre ' + I : 'Adversaire au hasard';
+    g.onclick = () => S ? ENLIGNE.valider(canardChoisi()) : I ? ENLIGNE.rejoindre(I) : ENLIGNE.chercher(reg.format, places[0].type, places[0].couleur);
+    if (!S && !I) { const p = document.createElement('button'); p.className = 'b'; p.id = 'goPrive'; p.textContent = 'Partie privée'; p.onclick = ENLIGNE.ouvrirPrive; z.append(p); }
+  }
   document.querySelectorAll('.case.ok').forEach(c => { const p = places[actif].type === c.dataset.t; c.classList.toggle('pris', p); c.style.setProperty('--c', COUL[places[actif].c]); });
 }
+const canardChoisi = () => ({ canard: places[0].type, couleur: places[0].couleur });
 function choisir(t) { if (places[actif].type !== t) { places[actif].type = t; places[actif].couleur = undefined; } vu = t; coin(HAUT[t]); if (actif < places.length - 1) actif++; dessinePlaces(); fiche(); if (actif === places.length - 1) $('go').focus({ preventScroll: true }); }
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; places = MODES[mode](); actif = 0; coin(1); va('choix'); });
 // Combat en ligne : mêmes règles, mais c'est le serveur qui arbitre
@@ -227,11 +233,11 @@ function resultat(parti, gain) {
   const g = sim.gagnant, eq = sim.f.filter(f => f.eq === g), moi = places.findIndex(p => p.h === 0);
   $('resT').textContent = g < 0 ? 'Égalité' : mode === 'duo' ? places[eq[0].i].nom + ' gagne' : sim.f[moi].eq === g ? 'Victoire' : 'Défaite';
   $('scores').textContent = ''; for (const f of sim.f) { const d = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = places[f.i].nom + nv(places[f.i]) + ' · ' + FICHES[f.type].nom; b.textContent = parti && parti[f.i] ? 'parti' : f.ko + ' éjection' + (f.ko > 1 ? 's' : ''); d.append(a, b); $('scores').append(d); }
-  $('rejouer').textContent = net ? 'Autre combat' : 'Revanche'; $('resC').hidden = !net; if (net) { const c = ENLIGNE.compte(); $('resC').textContent = `${c.victoires} victoire${c.victoires > 1 ? 's' : ''} sur ${c.combats} combat${c.combats > 1 ? 's' : ''}, sauvegardé${c.combats > 1 ? 's' : ''} sur ton compte.`; ENLIGNE.jauge($('resN'), gain); } $('resN').hidden = !net;
+  $('rejouer').textContent = net && !ENLIGNE.salon() ? 'Autre combat' : 'Revanche'; $('resC').hidden = !net; if (net) { const c = ENLIGNE.compte(); $('resC').textContent = `${c.victoires} victoire${c.victoires > 1 ? 's' : ''} sur ${c.combats} combat${c.combats > 1 ? 's' : ''}, sauvegardé${c.combats > 1 ? 's' : ''} sur ton compte.`; ENLIGNE.jauge($('resN'), gain); } $('resN').hidden = !net;
   va('resultat'); $('rejouer').focus(); fx = []; for (let i = 0; i < 4; i++) coin(1 + i * .18, i * .16);
 }
-$('retourTitre').onclick = $('menuR').onclick = $('menuP').onclick = () => { if (net && ecran === 'jeu') ENLIGNE.quitter(); net = null; sim = null; va('titre'); };
-$('rejouer').onclick = () => { if (net) { const p = places.find(p => p.h === 0), t = p.type; net = null; sim = null; places = MODES.ligne(); Object.assign(places[0], { type: t, couleur: coulPref[t] || 0, niveau: ENLIGNE.compte().niveau }); ENLIGNE.chercher(reg.format, t, places[0].couleur); } else demarrer(); };
+$('retourTitre').onclick = $('menuR').onclick = $('menuP').onclick = () => { if (net && ecran === 'jeu') ENLIGNE.quitter(); ENLIGNE.quitterSalon(); net = null; sim = null; va('titre'); };
+$('rejouer').onclick = () => { if (net) { const p = places.find(p => p.h === 0), t = p.type; net = null; sim = null; places = MODES.ligne(); Object.assign(places[0], { type: t, couleur: coulPref[t] || 0, niveau: ENLIGNE.compte().niveau }); if (ENLIGNE.salon()) ENLIGNE.revanche(); else ENLIGNE.chercher(reg.format, t, places[0].couleur); } else demarrer(); };
 $('changer').onclick = $('changerP').onclick = () => { if (net) { if (ecran === 'jeu') ENLIGNE.quitter(); const t = places.find(p => p.h === 0).type; places = MODES.ligne(); Object.assign(places[0], { type: t, niveau: ENLIGNE.compte().niveau }); net = null; } sim = null; actif = 0; va('choix'); };
 $('pauseB').onclick = () => pause(true); $('reprendre').onclick = () => pause(false);
 $('ouvreTouches').onclick = $('touchesP').onclick = () => { $('touches').classList.add('on'); $('fermeTouches').focus(); }; $('fermeTouches').onclick = () => $('touches').classList.remove('on');
@@ -304,7 +310,7 @@ function image(n) {
 }
 $('enLigne').onclick = () => { coin(1); ENLIGNE.ouvrir(); };
 ENLIGNE.brancher({
-  va, bulle, ecran: () => ecran, mode: () => mode, lancer: demarrerEnLigne,
+  va, bulle, canard: canardChoisi, format: () => reg.format, portrait: copie, ecran: () => ecran, mode: () => mode, lancer: demarrerEnLigne,
   choisirEnLigne: c => { mode = 'ligne'; net = null; sim = null; places = MODES.ligne(); places[0].type = FICHES[c.favori] ? c.favori : 'pixel'; places[0].niveau = c.niveau; coulPref[places[0].type] = c.couleur; actif = 0; va('choix'); },
   finir: o => { if (ecran === 'jeu') { if (enPause) pause(false); resultat(o.lache, o.gain); } },
 });

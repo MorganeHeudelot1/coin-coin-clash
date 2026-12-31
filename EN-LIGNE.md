@@ -46,9 +46,14 @@ Un joueur peut supprimer son compte depuis sa fiche.
 
 Le serveur calcule les combats, donc un joueur ne peut pas s'inventer une victoire.
 
+## Trouver un adversaire
+
+- **Adversaire au hasard :** file publique, en 1 contre 1 ou 2 contre 2.
+- **Partie privée :** un code de 5 caractères, ou un lien `…/#CODE`. On choisit l'arène et, en 2 contre 2, son équipe. Le salon reste ouvert pour la revanche et disparaît quand il est vide. Les essais de codes sont limités. Rien n'est enregistré.
+
 ## Niveaux
 
-Victoire 100 points, participation 40, éjection 15 (5 au plus). Aucun point pour un abandon ou un combat de moins de 20 secondes. Les paliers et les titres sont dans `progression.js`.
+Victoire 100 points, participation 40, éjection 15 (5 au plus). En partie privée, les points comptent pour moitié. Aucun point pour un abandon ou un combat de moins de 20 secondes. Les paliers et les titres sont dans `progression.js`.
 
 ## Sécurité
 

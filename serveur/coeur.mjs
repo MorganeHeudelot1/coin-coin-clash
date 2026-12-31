@@ -31,7 +31,7 @@ const LIBRES = Object.keys(COMBAT.FICHES).filter(c => !COMBAT.FICHES[c].aDebloqu
 export class Serveur {
   // sql(requete, ...valeurs) renvoie un tableau de lignes
   constructor({ sql, maintenant = () => Date.now() }) {
-    this.sql = sql; this.maintenant = maintenant; this.clients = new Set(); this.file = { '1v1': [], '2v2': [] }; this.matchs = new Set(); this.compteurs = new Map(); this.boucle = null; this.menage = null;
+    this.sql = sql; this.maintenant = maintenant; this.clients = new Set(); this.file = { '1v1': [], '2v2': [] }; this.matchs = new Set(); this.salons = new Map(); this.compteurs = new Map(); this.boucle = null; this.menage = null;
     sql(`CREATE TABLE IF NOT EXISTS comptes (cle TEXT PRIMARY KEY, pseudo TEXT NOT NULL, sel TEXT NOT NULL, mdp TEXT NOT NULL, secours TEXT NOT NULL, victoires INTEGER NOT NULL DEFAULT 0, combats INTEGER NOT NULL DEFAULT 0, ejections INTEGER NOT NULL DEFAULT 0, favori TEXT NOT NULL DEFAULT 'pixel', canards TEXT NOT NULL DEFAULT '[]', xp INTEGER NOT NULL DEFAULT 0, couleur INTEGER NOT NULL DEFAULT 0)`);
     for (const c of ['xp', 'couleur']) if (!sql('PRAGMA table_info(comptes)').some(x => x.name === c)) sql(`ALTER TABLE comptes ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 0`);
     sql(`CREATE TABLE IF NOT EXISTS sessions (jeton TEXT PRIMARY KEY, cle TEXT NOT NULL, fin INTEGER NOT NULL)`);
@@ -74,7 +74,7 @@ export class Serveur {
 }
 
 class Client {
-  constructor(s, prise, ip) { Object.assign(this, { s, prise, ip, essais: 0, actif: s.maintenant(), cle: null, match: null, format: null, occupe: false, debit: 0, fenetre: 0, ouvert: true }); }
+  constructor(s, prise, ip) { Object.assign(this, { s, prise, ip, essais: 0, actif: s.maintenant(), cle: null, match: null, format: null, salon: null, occupe: false, debit: 0, fenetre: 0, ouvert: true }); }
   envoyer(o) { if (this.ouvert) this.prise.envoyer(typeof o === 'string' ? o : JSON.stringify(o)); }
   async message(txt) {
     const m = this.s.maintenant(); if (m - this.fenetre > 1000) { this.fenetre = m; this.debit = 0; }
@@ -89,7 +89,8 @@ class Client {
     this.occupe = false;
   }
   quitterFile() { if (this.format) { const f = this.s.file[this.format], i = f.indexOf(this); if (i >= 0) f.splice(i, 1); const g = this.format; this.format = null; this.s.chercher(g); } }
-  parti() { if (!this.ouvert) return; this.ouvert = false; this.quitterFile(); if (this.match) this.match.abandon(this); this.s.clients.delete(this); }
+  quitterSalon() { if (this.salon) this.salon.sortir(this); }
+  parti() { if (!this.ouvert) return; this.ouvert = false; this.quitterFile(); this.quitterSalon(); if (this.match) this.match.abandon(this); this.s.clients.delete(this); }
   async ouvrir(cle, plus) {
     for (const c of this.s.clients) if (c !== this && c.cle === cle) { c.envoyer({ t: 'remplace' }); c.prise.fermer(); c.parti(); }
     if (!this.ouvert) return;
@@ -104,6 +105,10 @@ const texte = v => typeof v === 'string' ? v : '';
 const cle256 = v => { if (typeof v !== 'string' || !/^[0-9a-f]{64}$/.test(v)) throw new Refus('Recharge la page, puis réessaie.'); return v; };
 const nouveauCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(16)); return [...r].map((x, i) => (i && i % 4 === 0 ? '-' : '') + A[x % 32]).join(''); };
 const codeNu = c => c.toUpperCase().replace(/[^A-Z0-9]/g, '');
+function choisirCanard(c, o) {
+  const x = c.fiche(); if (!x.canards.includes(o.canard) || !Object.hasOwn(COMBAT.FICHES, o.canard)) throw new Refus('Tu n’as pas encore débloqué ce canard.');
+  const coul = [0, 1, 2].includes(o.couleur) ? o.couleur : 0; c.s.sql('UPDATE comptes SET favori = ?, couleur = ? WHERE cle = ?', o.canard, coul, c.cle); c.canard = o.canard; c.couleur = coul;
+}
 const ACTIONS = {
   async creer(c, o) {
     if (c.cle) throw new Refus('Tu es déjà connecté.');
@@ -134,28 +139,62 @@ const ACTIONS = {
     if (!c.s.sql('UPDATE comptes SET sel = ?, mdp = ?, secours = ? WHERE cle = ? AND secours = ? RETURNING cle', sel, n1, n2, cle, h).length) throw new Refus('Ce code de secours vient d’être utilisé.'); await c.ouvrir(cle, { secours: code });
   },
   async jeton(c, o) { if (c.cle) return; c.s.quota('jeton ' + c.ip, 300, 10); const l = c.s.sql('SELECT cle FROM sessions WHERE jeton = ? AND fin > ?', await sha(texte(o.jeton)), c.s.maintenant())[0]; if (!l || !c.s.compte(l.cle)) { c.envoyer({ t: 'perime' }); return; } await c.ouvrir(l.cle); },
-  async sortir(c) { if (!c.cle || c.match) return; c.quitterFile(); c.s.sql('DELETE FROM sessions WHERE cle = ?', c.cle); c.cle = null; c.envoyer({ t: 'sorti' }); },
+  async sortir(c) { if (!c.cle || c.match) return; c.quitterFile(); c.quitterSalon(); c.s.sql('DELETE FROM sessions WHERE cle = ?', c.cle); c.cle = null; c.envoyer({ t: 'sorti' }); },
   async supprimer(c, o) {
     if (!c.cle || c.match) return; c.s.freiner(c, c.cle); const x = c.s.compte(c.cle); if (!pareil(await empreinte(cle256(o.mdp), x.sel), x.mdp)) { c.s.rate(c, c.cle); throw new Refus('Mot de passe incorrect : le compte n’a pas été supprimé.'); }
-    c.quitterFile(); c.s.sql('DELETE FROM sessions WHERE cle = ?', c.cle); c.s.sql('DELETE FROM comptes WHERE cle = ?', c.cle); c.cle = null; c.envoyer({ t: 'sorti', supprime: 1 });
+    c.quitterFile(); c.quitterSalon(); c.s.sql('DELETE FROM sessions WHERE cle = ?', c.cle); c.s.sql('DELETE FROM comptes WHERE cle = ?', c.cle); c.cle = null; c.envoyer({ t: 'sorti', supprime: 1 });
   },
   async chercher(c, o) {
     if (!c.cle) throw new Refus('Connecte-toi d’abord.'); if (c.match || c.format) return;
     if (!Object.hasOwn(FORMATS, texte(o.format))) throw new Refus('Ce format n’existe pas.');
-    const x = c.fiche(); if (!x.canards.includes(o.canard) || !Object.hasOwn(COMBAT.FICHES, o.canard)) throw new Refus('Tu n’as pas encore débloqué ce canard.');
-    const coul = [0, 1, 2].includes(o.couleur) ? o.couleur : 0; c.s.sql('UPDATE comptes SET favori = ?, couleur = ? WHERE cle = ?', o.canard, coul, c.cle); c.canard = o.canard; c.couleur = coul; c.format = o.format; c.s.file[o.format].push(c); c.s.chercher(o.format);
+    c.quitterSalon(); choisirCanard(c, o); c.format = o.format; c.s.file[o.format].push(c); c.s.chercher(o.format);
   },
   async annuler(c) { c.quitterFile(); c.envoyer({ t: 'annule' }); },
-  async quitter(c) { if (c.match) c.match.abandon(c); },
+  async quitter(c) { c.quitterSalon(); if (c.match) c.match.abandon(c); },
+  // --- parties privées
+  async salonCreer(c, o) {
+    if (!c.cle) throw new Refus('Connecte-toi d’abord.'); if (c.match || c.format) return;
+    if (!Object.hasOwn(FORMATS, texte(o.format))) throw new Refus('Ce format n’existe pas.');
+    c.s.quota('salon ' + c.ip, 200, 10); if (c.s.salons.size >= 150) throw new Refus('Trop de parties privées sont ouvertes. Réessaie dans un moment.');
+    c.quitterSalon(); choisirCanard(c, o); new Salon(c.s, o.format, Object.hasOwn(COMBAT.ARENES, texte(o.arene)) ? o.arene : null).entrer(c);
+  },
+  async salonRejoindre(c, o) {
+    if (!c.cle) throw new Refus('Connecte-toi d’abord.'); if (c.match || c.format) return;
+    const code = texte(o.code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10), q = 'code ' + c.ip; c.s.quota(q, 80, 10, 0);
+    const x = c.s.salons.get(code); if (!x) { c.s.quota(q, 80, 10); throw new Refus('Aucune partie avec ce code. Vérifie-le avec ton ami.'); }
+    if (x === c.salon) return x.dire(); if (x.j.length >= x.besoin) throw new Refus('Cette partie est déjà complète.');
+    c.quitterSalon(); choisirCanard(c, o); x.entrer(c);
+  },
+  async salonQuitter(c) { if (!c.match) c.quitterSalon(); },
+  async salonPret(c, o) { if (c.salon && !c.match) { c.pret = o.pret === true; c.salon.suite(); } },
+  async salonEquipe(c) { if (c.salon && !c.match && c.salon.besoin > 2) { c.eq = 1 - c.eq; c.pret = false; c.salon.suite(); } },
+  async salonCanard(c, o) { if (c.salon && !c.match) { choisirCanard(c, o); c.salon.suite(); } },
   async ping(c) { c.envoyer({ t: 'pong', enLigne: c.s.enLigne() }); },
 };
 
+// Partie privée : on y entre avec un code, et on y reste entre deux combats pour la revanche
+class Salon {
+  constructor(s, format, arene) {
+    const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let code; do code = [...crypto.getRandomValues(new Uint32Array(5))].map(x => A[x % A.length]).join(''); while (s.salons.has(code) || !pseudoPropre(code));
+    Object.assign(this, { s, code, format, arene, besoin: FORMATS[format], j: [] }); s.salons.set(code, this);
+  }
+  entrer(c) { const n = this.j.filter(x => x.eq === 0).length; c.eq = n > this.j.length - n ? 1 : 0; c.salon = this; c.pret = this.besoin === 2; this.j.push(c); this.suite(); }
+  sortir(c) { this.j = this.j.filter(x => x !== c); c.salon = null; if (!this.j.length) this.s.salons.delete(this.code); else { if (this.besoin === 2) this.j[0].eq = 0; this.dire(); } }
+  dire() { const L = this.j.map(c => { const f = c.fiche(); return { pseudo: f.pseudo, niveau: f.niveau, canard: c.canard, couleur: c.couleur, eq: c.eq, pret: c.pret, occupe: !!c.match }; }); this.j.forEach((c, i) => c.envoyer({ t: 'salon', code: this.code, format: this.format, besoin: this.besoin, arene: this.arene, moi: i, joueurs: L })); }
+  suite() {
+    this.dire(); const E = [0, 1].map(e => this.j.filter(c => c.eq === e)), n = this.besoin / 2;
+    if (E[0].length !== n || E[1].length !== n || this.j.some(c => !c.pret || c.match)) return;
+    this.j.forEach(c => { c.pret = false; }); this.s.matchs.add(new Match(this.s, this.format, E[0].flatMap((c, i) => [c, E[1][i]]), this)); this.s.tourner();
+  }
+}
+
 class Match {
-  constructor(s, format, clients) {
+  constructor(s, format, clients, salon = null) {
+    this.salon = salon;
     this.s = s; this.format = format; this.bruits = []; this.abandons = new Set();
     this.j = clients.map((c, i) => { c.format = null; c.match = this; return { c, cle: c.cle, eq: i % 2, touches: new Map(), k: 0, recu: 0, vu: 0 }; });
     const joueurs = this.j.map(x => ({ type: x.c.canard, equipe: x.eq })), graine = crypto.getRandomValues(new Uint32Array(1))[0];
-    const A = Object.keys(COMBAT.ARENES), arene = A[graine % A.length], prises = new Set();
+    const A = Object.keys(COMBAT.ARENES), arene = (salon && salon.arene) || A[graine % A.length], prises = new Set();
     this.sim = COMBAT.creer({ joueurs, graine, arene, vies: 3, compte: 241 });
     // deux canards identiques n'ont jamais la même couleur tant qu'il en reste une de libre
     const fiches = this.j.map(x => { const q = x.c.fiche(); let k = x.c.couleur; for (let i = 0; i < 3 && prises.has(x.c.canard + k); i++) k = (k + 1) % 3; prises.add(x.c.canard + k); return { pseudo: q.pseudo, niveau: q.niveau, couleur: k }; });
@@ -185,11 +224,13 @@ class Match {
   }
   sauver(x, gagne) { const f = this.sim.f[this.j.indexOf(x)]; if (x.sauve) return; x.sauve = true; const P = PROGRESSION.POINTS; // rien pour un abandon ni pour un combat expédié
     x.gain = x.lache || this.sim.n < 1200 ? 0 : (gagne && (f.ko > 0 || !this.j.some(q => q.lache)) ? P.victoire : P.participation) + Math.min(5, f.ko) * P.ejection;
+    if (this.salon) x.gain = Math.round(x.gain / 2); // entre amis, les points comptent pour moitié : pas de niveaux gagnés entre complices
     this.s.sql('UPDATE comptes SET victoires = victoires + ?, combats = combats + 1, ejections = ejections + ?, xp = xp + ? WHERE cle = ?', gagne ? 1 : 0, f.ko, x.gain, x.cle); }
   terminer() {
     this.s.matchs.delete(this); const s = this.sim;
     for (const x of this.j) { const g = s.gagnant === x.eq && s.n > 900; this.sauver(x, g && !x.lache); }
     for (const x of this.j) if (!x.parti) { x.c.match = null; x.c.envoyer(Object.assign({ t: 'fin', gain: x.gain, gagnant: s.gagnant, ko: s.f.map(f => f.ko), lache: this.j.map(q => !!q.lache) }, { compte: x.c.fiche() })); }
+    if (this.salon && this.salon.j.length) this.salon.dire();
   }
   annuler() { this.s.matchs.delete(this); for (const x of this.j) if (!x.parti) { x.c.match = null; x.c.envoyer({ t: 'quitte', msg: 'Le combat a été interrompu par un problème du serveur.' }); } }
 }
