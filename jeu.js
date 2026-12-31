@@ -41,14 +41,55 @@ Object.assign(D, {
   baie: me(g => { g.bloc(0, 7, 0, 5, 14, 4, .12, '#1b2029'); for (let i = 0; i < 13; i++) g.bloc(0, 1.1 + i, 2.02, 4.4, .82, .12, .04, i % 4 === 2 ? '#0d1016' : '#2b313d'); }, 62),
   voyants: me(g => { let q = 21; const r = () => (q = q * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 13; i++) for (let k = 0; k < 9; k++) if (r() < .55) g.boite(-1.9 + k * .32, 1.1 + i, 2.1, .13, .1, .02, r() < .12 ? ORAN : r() < .45 ? VERT : '#23c8ff'); }),
   rail: me(g => g.bloc(0, 0, 0, .22, 17, .22, .04, '#828b99'), 62), cable: me(g => { for (let i = 0; i <= 26; i++) { const x = -13 + i, y = .05 * (i - 13) * (i - 13) * .28; g.boule(x, y, 0, .24, '#15181f', 1, 8, 2.6, 1); } }, 70),
-  // toit du campus
-  t_sol: me(g => g.bloc(0, -.18, 0, 24.4, .36, 6, .06, '#9d948b'), 62), t_mur: me(g => g.boite(0, -4.3, 0, 23.4, 7.9, 5.4, '#7c3a26')), t_led: me(g => g.boite(0, -.42, 0, 23.8, .08, 5.7, '#ffffff')),
-  t_bois: me(g => { for (let i = 0; i < 6; i++) g.bloc(0, -.09, -1.05 + i * .42, 3.7, .18, .38, .03, i % 2 ? '#a8703f' : '#b87d48'); for (const x of [-1.5, 1.5]) g.bloc(x, -.24, 0, .16, .14, 2.4, .03, '#3a3f4a'); }, 62), t_pied: me(g => g.bloc(0, .5, 0, .14, 1, .14, .03, '#3a3f4a'), 62),
-  citerne: me(g => { g.tour(0, 3.4, 0, [[0,0],[2.5,0],[2.6,.2],[2.6,4.6],[2.75,4.7],[0,6.3]], '#8a5a3c', 26); for (let i = 0; i < 4; i++) g.tour(0, 4 + i * 1.2, 0, [[2.62,0],[2.68,.06],[2.62,.12]], '#3a3f4a', 26); for (const x of [-1.6, 1.6]) for (const z of [-1.6, 1.6]) g.bloc(x, 1.7, z, .26, 3.5, .26, .04, '#3a3f4a'); }, 40),
-  clim: me(g => { g.bloc(0, 1.2, 0, 4.4, 2.4, 3, .12, '#b9bcc2'); for (let i = 0; i < 7; i++) g.bloc(-.9, .5 + i * .24, 1.5, 2.2, .1, .1, .02, '#7d828c'); g.tour(1.2, 2.4, 0, [[.9,0],[.9,.25],[.7,.25],[.7,.1],[0,.1]], '#6a6f79', 22); }, 50),
-  antenne: me(g => { for (let i = 0; i < 9; i++) { const l = 1.1 - i * .09; for (const a of [-1, 1]) g.bloc(a * l / 2, .75 + i * 1.5, 0, .12, 1.6, .12, .03, '#5a606c').bloc(0, .75 + i * 1.5, 0, .08, Math.hypot(1.5, l), .08, .02, '#5a606c', 0); g.bloc(0, i * 1.5, 0, l, .1, .1, .02, '#5a606c'); } }, 62),
-  ampoules: me(g => { for (let i = 0; i <= 24; i++) { const x = -12 + i; g.boule(x, .018 * (x % 6) * (x % 6) * 0 + Math.pow(Math.abs(((i % 8) - 4) / 4), 2) * 1.5, 0, .13, '#ffffff', 1.2, 8); } }, 80),
+  // la place devant le campus de Nancy
+  t_sol: me(g => g.bloc(0, -.18, 0, 24.4, .36, 6, .06, '#d8c9a6'), 62), t_mur: me(g => g.boite(0, -4.3, 0, 23.4, 7.9, 5.4, '#a8482b')),
+  t_pierre: me(g => { for (let i = 0; i < 4; i++) g.bloc(0, -.95 - i * 1.9, 0, 23.6, .5, 5.6, .05, '#d8c9a6'); for (const x of [-11.5, -5.8, 0, 5.8, 11.5]) g.bloc(x, -4.3, 2.72, .95, 7.6, .2, .05, '#e0d2b2'); }, 62),
+  t_dalle: me(g => { g.bloc(0, -.14, 0, 3.8, .28, 2.6, .06, '#e6d9ba'); for (const x of [-1.35, 1.35]) g.bloc(x, -.45, -.3, .34, .4, 1.5, .08, '#d8c9a6').bloc(x, -.8, -.7, .3, .4, .7, .08, '#d8c9a6'); }, 62),
+  t_garde: me(g => { const F = '#8f2f20'; g.boite(0, .78, -1.2, 3.7, .07, .08, F).boite(0, .12, -1.2, 3.7, .05, .06, F); for (let i = 0; i <= 14; i++) g.boite(-1.82 + i * .26, .43, -1.2, i % 7 ? .035 : .08, .72, .04, F); }),
+  fanions: me(g => { const C = [BLEU, VERT, ORAN, DRIFT, ROSE]; for (let i = 0; i < 34; i++) { const x = -17 + i, y = k => .011 * k * k * (1 - .25 * Math.cos(k)), c = hexa(C[i % 5]), a = [x, y(x), 0], b = [x + .8, y(x + .8), 0], p = [x + .4, y(x + .4) - 1.05, .12]; g.tri(a, p, b, c).tri(b, p, a, c).boite(x + .5, y(x + .5) + .02, 0, 1.02, .04, .04, '#2b303c'); } }),
+  arbre: me(g => { g.tour(0, 0, 0, [[.4,0],[.28,4],[0,4]], '#4a382b', 10); let q = 5; const r = () => (q = q * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 150; i++) { const h = i / 150, R = 2.2 * Math.sin(Math.PI * Math.min(1, .22 + h * .8)), a = i * 2.4; g.boule(Math.cos(a) * R * .8, 2.6 + h * 14, Math.sin(a) * R * .8, .42 + r() * .45, ['#c98a1e', '#d9a02c', '#a9701c', '#8a7a2a'][r() * 4 | 0], .8, 6); } }, 20),
+  bac: me(g => { g.bloc(0, .6, 0, 9, 1.2, 2.6, .08, '#2b303c'); let q = 11; const r = () => (q = q * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 60; i++) g.boule(-4.1 + r() * 8.2, 1.2 + r() * .9, -.9 + r() * 1.8, .22 + r() * .3, r() < .16 ? '#c65a9a' : ['#3f6a2c', '#557f35', '#2f5426'][r() * 3 | 0], 1, 6); }, 20),
 });
+/* Le campus, d'après photo : bâtiment d'angle en pierre et brique, tourelle d'ardoise, balcons rouges, aile vitrée.
+   Chaque façade est dessinée à plat (z = 0), puis tournée autour de l'angle du bâtiment. */
+function hexa(c) { return RENDU.hex(c); }
+const CAMPUS = (() => {
+  const P = '#d3bd8c', P2 = '#e2d1a8', B = '#b04c2b', F = '#8f2f20', A = '#29303d', V = '#141c2b', liste = [];
+  const lot = (...m) => { const o = { pierre: new Geo(), brique: new Geo(), fer: new Geo(), ardoise: new Geo(), vitre: new Geo(), verre: new Geo(), bleu: new Geo() }; o.m = m.length ? M.suite(...m) : M.id(); liste.push(o); return o; };
+  const prisme = (g, x, y, z, w, h, d, c) => { c = hexa(c); const a = [x - w / 2, y, z + d], b = [x + w / 2, y, z + d], s = [x, y + h, z + d], a2 = [x - w / 2, y, z], b2 = [x + w / 2, y, z], s2 = [x, y + h, z]; g.tri(a, b, s, c).quad(b, b2, s2, s, c).quad(a2, a, s, s2, c); };
+  const tronc = (g, x, y, z, w, d, h, k, c) => { c = hexa(c); const p = (i, j, t) => [x + i * w / 2 * (t ? k : 1), y + (t ? h : 0), z + j * d / 2 * (t ? k : 1)]; for (const [a, b] of [[[-1, 1], [1, 1]], [[1, 1], [1, -1]], [[1, -1], [-1, -1]], [[-1, -1], [-1, 1]]]) g.quad(p(...a), p(...b), p(...b, 1), p(...a, 1), c); g.quad(p(-1, 1, 1), p(1, 1, 1), p(1, -1, 1), p(-1, -1, 1), c); };
+  const garde = (g, x, y, z, w, h) => { g.boite(x, y + h, z, w, .12, .14, F).boite(x, y + .16, z, w, .08, .1, F).boite(x, y + h * .62, z, w, .06, .08, F); const n = Math.round(w / .34); for (let i = 0; i <= n; i++) g.boite(x - w / 2 + i * w / n, y + h / 2, z, i % 6 ? .05 : .12, h, .07, F); };
+  const fenetre = (o, x, y, z, w, h, front) => { o.pierre.boite(x - w / 2 - .22, y + h / 2, z + .1, .44, h + .3, .3, P2).boite(x + w / 2 + .22, y + h / 2, z + .1, .44, h + .3, .3, P2).boite(x, y + h + .3, z + .14, w + 1.2, .5, .42, P2).boite(x, y - .12, z + .16, w + 1, .26, .5, P2); o.vitre.boite(x, y + h / 2, z + .02, w, h, .06, V); o.pierre.boite(x, y + h / 2, z + .06, .12, h, .08, '#f2f0ea').boite(x, y + h * .7, z + .06, w, .11, .08, '#f2f0ea'); if (front) prisme(o.pierre, x, y + h + .55, z, w + 1.6, 1, .6, P2); };
+  // une façade : s = sens, L = longueur, xs = fenêtres courantes, T = largeur de la tourelle d'angle
+  const facade = (o, s, L, xs, T, xt) => {
+    o.pierre.boite(s * L / 2, 10, -3, L, 20, 6, P).boite(s * L / 2, 1.1, .12, L, 2.2, .5, '#cbbb96').boite(s * L / 2, 2.35, .2, L + .2, .3, .7, P2);
+    for (const y of [8.3, 14.1]) { o.pierre.boite(s * L / 2, y, .16, L, .34, .6, P2).boite(s * L / 2, y - 1, .1, L, .16, .4, P2); o.brique.boite(s * L / 2, y - .58, .06, L, .66, .2, B); }
+    o.pierre.boite(s * L / 2, 19.7, .3, L + .4, .5, 1, P2).boite(s * L / 2, 20.15, .45, L + .8, .42, 1.4, P2); for (let x = T + .5; x < L; x += .8) o.pierre.boite(s * x, 19.25, .3, .34, .4, .6, P2);
+    for (const x of xs) { fenetre(o, s * x, 3.4, 0, 1.9, 3.5); fenetre(o, s * x, 9.2, 0, 1.8, 3.4); fenetre(o, s * x, 14.9, 0, 1.7, 3.2); prisme(o.pierre, s * x, 20.3, -.6, 3.2, 1.2, 1.2, P2); o.bleu.boite(s * x, 3.75, .1, 1.7, .75, .1, '#1c8fd0'); garde(o.fer, s * x, 9.1, .42, 2.1, .95); }
+    // tourelle : bandes de brique et de pierre
+    o.pierre.boite(s * T / 2, 11.2, .2, T, 22.4, .5, P);
+    for (let i = 0; i < 18; i++) { const y = 3.1 + i * 1.03; if (Math.abs(y - 8) < .7 || Math.abs(y - 14) < .75) continue; const e = (T - 3.6) / 2 - .75; if (e > .3) for (const k of [-1, 1]) o.brique.boite(s * T / 2 + k * (1.8 + e / 2 + .1), y, .42, e, .62, .16, B); }
+    o.brique.boite(s * T / 2, 20.5, .42, T - 1.4, .7, .16, B);
+    for (const [y, h] of [[3.4, 3.7], [9.3, 3.5], [15, 3.4]]) for (const x of xt) fenetre(o, s * x, y, .42, 1.8, h, y === 9.3);
+    o.pierre.boite(s * (T / 2 - .4), 14.1, 1, T + 1.6, .42, 2.2, P2); for (let x = .6; x < T; x += 1.45) o.pierre.boite(s * x, 13.55, .8, .4, .8, 1.3, P2).boite(s * x, 13, .6, .36, .6, .7, P2); garde(o.fer, s * (T / 2 - .55), 14.3, 1.95, T + 1.1, 1.35);
+    o.pierre.boite(s * T / 2, 22.1, .35, T + .5, .45, 1, P2).boite(s * T / 2, 22.5, .5, T + 1, .4, 1.4, P2);
+  };
+  const g = lot(), d = lot(M.ry(Math.PI / 2));
+  facade(g, -1, 23, [10, 14.6, 19.4], 7.4, [3.7]); facade(d, 1, 16, [9.6, 13.4], 6.4, [3.2]);
+  garde(g.fer, -14.6, 9.05, 1.05, 4.6, 1.3); g.pierre.boite(-14.6, 8.85, .7, 5, .4, 1.5, P2);
+  tronc(g.ardoise, -3.7, 22.7, -3.2, 8, 7.4, 6.6, .16, A); for (const x of [-4.3, -3.1]) g.ardoise.boite(x, 30, -3.2, .1, 1.7, .1, A); g.ardoise.boite(-3.7, 29.8, -3.2, 1.2, .5, .5, A);
+  tronc(g.ardoise, -15.2, 20.3, -3.4, 15.4, 5.6, 1.7, .8, A); tronc(d.ardoise, 11.2, 20.3, -3.4, 9.6, 5.6, 1.7, .7, A);
+  g.brique.boite(-9, 23.6, -2, 2.3, 6.4, 1.8, B); g.pierre.boite(-9, 21, -2, 2.6, .5, 2.1, P2).boite(-9, 26.6, -2, 2.8, .6, 2.3, P2).boite(-9, 27.7, -2, 2.7, .3, 2.2, P2); for (const x of [-.9, -.3, .3, .9]) g.pierre.boite(-9 + x, 27.1, -2, .3, .8, 1.9, P2);
+  // aile vitrée : la couleur sert de repère au reflet (rouge = largeur, vert = hauteur)
+  const X0 = -37, X1 = -23.1, v = (x, y, a, b) => [[x, y, -.5], [a, b, 0]], q = [v(X0, 5.1, 0, 0), v(X1, 5.1, 1, 0), v(X1, 16.4, 1, 1), v(X0, 16.4, 0, 1)], t = (i, j, k) => { for (const n of [i, j, k]) { g.verre.p.push(...q[n][0]); g.verre.c.push(...q[n][1]); } }; t(0, 1, 2); t(0, 2, 3);
+  g.ardoise.boite((X0 + X1) / 2, 8.1, -3.6, X1 - X0, 16.6, 6, '#20262f').boite((X0 + X1) / 2, 16.6, -2, X1 - X0 + .3, .4, 3.4, '#39414d').boite((X0 + X1) / 2, 4.9, -.35, X1 - X0, .4, .7, '#39414d'); g.brique.boite(X0 - .3, 5, -.6, .8, 10, 1.4, B);
+  for (let i = 0; i < 4; i++) g.bleu.boite(X0 + 1.9 + i * 2.55, 2.4, -.5, 2.3, 3.9, .2, '#1c8fd0'); g.vitre.boite(X1 - 2, 2.4, -.5, 3, 4.4, .2, V); g.bleu.boite(X1 - .3, 6.7, .7, .3, 1.5, 2.2, '#1c8fd0');
+  // l'immeuble voisin, à toit mansardé
+  g.pierre.boite(-44.5, 8.6, -4.5, 13, 17.2, 9, '#cdbb93').boite(-44.5, 17.3, -4.3, 13.8, .7, 9.6, P2).boite(-44.5, 10.6, -.1, 13.2, .4, .8, P2); tronc(g.ardoise, -44.5, 17.6, -4.5, 13.2, 9, 6.6, .66, A); for (const x of [-49, -44.5, -40]) { fenetre(g, x, 4.4, 0, 1.7, 4); fenetre(g, x, 11.6, 0, 1.7, 3.8); garde(g.fer, x, 11.4, .6, 2.6, 1); g.pierre.boite(x, 19.6, -.7, 2.6, 3.4, 1.4, P2); g.vitre.boite(x, 19.4, .02, 1.3, 2.2, .1, V); prisme(g.pierre, x, 21.2, -1, 3.2, 1.1, 1.3, P2); }
+  // la suite de la rue, côté droit
+  d.pierre.boite(24.5, 9.4, -4, 13, 18.8, 8, '#d6c59c').boite(24.5, 18.9, -3.8, 13.8, .7, 8.8, P2); tronc(d.ardoise, 24.5, 19.2, -4, 13, 8, 9, .3, A); for (const x of [21, 24.5, 28]) { fenetre(d, x, 11, 0, 1.7, 4, 1); fenetre(d, x, 3, 0, 1.8, 4.2); } d.brique.boite(17, 5.5, -2, 2.2, 11, 2, B);
+  return liste.map(o => ({ m: o.m, pieces: [['pierre', { mode: 8, rug: .8 }], ['brique', { mode: 6, rug: .85 }], ['fer', { rug: .5, metal: .2 }], ['ardoise', { rug: .55, metal: .1 }], ['vitre', { rug: .12, metal: .35 }], ['verre', { mode: 9 }], ['bleu', { rug: .4 }]].filter(([k]) => o[k].p.length).map(([k, r]) => [R.maille(o[k]), Object.assign({ sansOmbre: 1 }, r)]) }));
+})();
 const CLES = Object.keys(ARENES);
 function decor(t, monde, ar) {
   const o = { sansOmbre: 1, rug: .45 };
@@ -62,11 +103,11 @@ function decor(t, monde, ar) {
     R.dessine(D.rail, M.suite(M.t(0, 4.1, -1.5), M.rz(Math.PI / 2), M.s(1, .7, 1)), { rug: .3, metal: .8 }); return;
   }
   if (monde === 2) {
-    R.dessine(D.citerne, M.suite(M.t(-20, -7.6, -14), M.s(1.45)), { sansOmbre: 1, rug: .6 }); R.dessine(D.antenne, M.t(19.5, -7.6, -13), { sansOmbre: 1, rug: .4, metal: .6 }); if (t % 1.8 < .9) R.dessine(D.boule, M.suite(M.t(19.5, 6.1, -13), M.s(.28)), { teinte: rgb('#ff2a2a'), lum: 5, sansOmbre: 1 });
-    R.dessine(D.clim, M.suite(M.t(11, -7.6, -11), M.s(1.5)), { sansOmbre: 1, rug: .5, metal: .3 }); R.dessine(D.clim, M.suite(M.t(-9, -7.6, -13), M.ry(.4), M.s(1.3)), { sansOmbre: 1, rug: .5, metal: .3 });
-    R.dessine(D.t_sol, M.id(), { rug: .7 }); R.dessine(D.t_mur, M.id(), { mode: 6, rug: .8 }); R.dessine(D.t_led, M.id(), { teinte: rgb('#ffb35c'), lum: 1.7, sansOmbre: 1 });
-    R.dessine(D.ampoules, M.t(0, 7.6, -3.2), { teinte: rgb('#ffd08a'), lum: 4, sansOmbre: 1 });
-    for (const p of ar.plateformes) { const x = (p.x0 + p.x1) / 2, l = (p.x1 - p.x0) / 3.7; R.dessine(D.t_bois, M.suite(M.t(x, p.y, 0), M.s(l, 1, 1)), { rug: .6 }); for (const k of [-1.5, 1.5]) R.dessine(D.t_pied, M.suite(M.t(x + k * l, 0, -1), M.s(1, p.y - .2, 1)), { rug: .4, metal: .5 }); }
+    const loin = ecran === 'jeu' || ecran === 'resultat' || ecran === 'choix' ? [6, -7.6, -24] : [11, -7.6, -36], b = M.suite(M.t(...loin), M.ry(-.62), M.s(.8)); for (const f of CAMPUS) { const m = M.mul(b, f.m); for (const [p, r] of f.pieces) R.dessine(p, m, r); }
+    R.dessine(D.arbre, M.t(27, -7.6, -27), { sansOmbre: 1, rug: .9 }); R.dessine(D.arbre, M.suite(M.t(34, -7.6, -33), M.ry(2), M.s(1.15)), { sansOmbre: 1, rug: .9 }); R.dessine(D.bac, M.suite(M.t(17, -7.6, -9), M.ry(-.3)), { sansOmbre: 1, rug: .9 });
+    R.dessine(D.fanions, M.suite(M.t(-5, 8.6 + Math.sin(t * .9) * .06, -8), M.rz(.04)), { sansOmbre: 1, rug: .7 });
+    R.dessine(D.t_sol, M.id(), { mode: 7, rug: .7 }); R.dessine(D.t_mur, M.id(), { mode: 6, rug: .8 }); R.dessine(D.t_pierre, M.id(), { rug: .8, sansOmbre: 1 });
+    for (const p of ar.plateformes) { const m = M.suite(M.t((p.x0 + p.x1) / 2, p.y, 0), M.s((p.x1 - p.x0) / 3.8, 1, 1)); R.dessine(D.t_dalle, m, { rug: .7 }); R.dessine(D.t_garde, m, { rug: .5, metal: .2 }); }
     return;
   }
   R.dessine(D.mur, M.id(), { mode: 2 }); R.dessine(D.tapis, M.t(0, -7.6, 0), { mode: 1 });
@@ -174,7 +215,14 @@ const MODES = {
   ligne: () => [{ nom: 'Toi', type: 'pixel', c: 0, h: 0 }],
   libre: () => [{ nom: 'Toi', type: 'pixel', c: 0, h: 0 }, { nom: 'Cible', type: 'kubik', c: 1 }],
 };
+// icônes en pixels
+const ICO = { coupe: ['.#######.', '#.#####.#', '#.#####.#', '.#######.', '...###...', '....#....', '...###...', '..#####..'], cible: ['..#####..', '.#.....#.', '#..###..#', '#.#...#.#', '#.#.#.#.#', '#.#...#.#', '#..###..#', '.#.....#.', '..#####..'], clavier: ['...###...', '...#.#...', '...###...', '.........', '###.#.###', '#.#.#.#.#', '###.#.###'] };
+document.querySelectorAll('[data-ico]').forEach(z => { const c = document.createElement('canvas'), L = ICO[z.dataset.ico], g = c.getContext('2d'), y0 = (9 - L.length) >> 1; c.width = c.height = 9; g.fillStyle = VERT; L.forEach((l, y) => [...l].forEach((p, x) => { if (p === '#') g.fillRect(x, y + y0, 1, 1); })); z.append(c); });
+document.querySelectorAll('[data-canards]').forEach(z => { for (const d of z.dataset.canards.split(' ')) { const [t, k] = d.split(':'), c = copie(t, +k); c.className = 'cn'; z.append(c); } });
+document.addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('.tuile,.b,.case.ok,.place'); if (b && b !== survol && ecran !== 'jeu') note('square', 620, 780, .045, .05); survol = b; }); let survol = null;
+function volet() { if (calme) return; const v = $('volet'); v.classList.remove('va'); void v.offsetWidth; v.classList.add('va'); bruit(.16, .12, 2400); }
 function va(e) {
+  if (e !== ecran && [e, ecran].some(x => ['titre', 'choix', 'jeu', 'resultat'].includes(x))) volet();
   ecran = e; for (const s of ['titre', 'choix', 'resultat', 'pause', 'touches', 'compte', 'code', 'profil', 'attente', 'prive', 'salon', 'classement']) $(s).classList.toggle('on', s === e); $('hud').classList.toggle('on', e === 'jeu'); $('noms').hidden = e !== 'jeu' || !net; $('aide').classList.toggle('on', e === 'jeu' && mode !== 'duo' && (mode === 'libre' || !connu)); if ($('puce').textContent) $('puce').hidden = e !== 'titre' && e !== 'choix'; $('pauseB').hidden = e !== 'jeu'; enPause = false; bas.clear(); $('outils').style.visibility = '';
   if (e === 'choix') { dessinePlaces(); vu = places[actif].type; fiche(); $('grille').children[TYPES.indexOf(vu)].focus({ preventScroll: true }); }
 }
@@ -191,7 +239,7 @@ function dessinePlaces() {
   const s = (id, l, v, o) => { const d = document.createElement('label'); d.className = 'regl'; d.append(l); const e = document.createElement('select'); e.id = id; for (const [k, t] of o) e.add(new Option(t, k, false, k == v)); e.onchange = () => { reg[id] = /^\d+$/.test(e.value) ? +e.value : e.value; if (id === 'arene') cam = null; }; d.append(e); z.append(d); };
   if (mode === 'solo' || mode === 'equipe') s('niveau', 'Niveau', reg.niveau, [[1, 'Facile'], [2, 'Moyen'], [3, 'Costaud']]);
   if (mode === 'ligne' && !ENLIGNE.salon() && !ENLIGNE.invite()) s('format', 'Format', reg.format, [['1v1', '1 contre 1'], ['2v2', '2 contre 2']]);
-  if (mode !== 'ligne') s('arene', 'Arène', reg.arene, [['hasard', 'Au hasard'], ['table', 'Table du coding club'], ['serveurs', 'Salle des serveurs'], ['toit', 'Toit du campus']]);
+  if (mode !== 'ligne') s('arene', 'Arène', reg.arene, [['hasard', 'Au hasard'], ['table', 'Table du coding club'], ['serveurs', 'Salle des serveurs'], ['toit', 'Campus de Nancy']]);
   if (mode !== 'libre' && mode !== 'ligne') s('vies', 'Vies', reg.vies, [[1, '1'], [3, '3'], [5, '5']]);
   const g = document.createElement('button'); g.className = 'b fort'; g.id = 'go'; g.textContent = 'Au combat'; g.onclick = demarrer; z.append(g);
   if (mode === 'ligne') {
@@ -234,7 +282,7 @@ function resultat(parti, gain) {
   $('resT').textContent = g < 0 ? 'Égalité' : mode === 'duo' ? places[eq[0].i].nom + ' gagne' : sim.f[moi].eq === g ? 'Victoire' : 'Défaite';
   $('scores').textContent = ''; for (const f of sim.f) { const d = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = places[f.i].nom + nv(places[f.i]) + ' · ' + FICHES[f.type].nom; b.textContent = parti && parti[f.i] ? 'parti' : f.ko + ' éjection' + (f.ko > 1 ? 's' : ''); d.append(a, b); $('scores').append(d); }
   $('rejouer').textContent = net && !ENLIGNE.salon() ? 'Autre combat' : 'Revanche'; $('resC').hidden = $('resR').hidden = !net; if (net) { const c = ENLIGNE.compte(); $('resC').textContent = `${c.victoires} victoire${c.victoires > 1 ? 's' : ''} sur ${c.combats} combat${c.combats > 1 ? 's' : ''}, sauvegardé${c.combats > 1 ? 's' : ''} sur ton compte.`; ENLIGNE.jauge($('resN'), gain); } $('resN').hidden = !net;
-  va('resultat'); $('rejouer').focus(); fx = []; for (let i = 0; i < 4; i++) coin(1 + i * .18, i * .16);
+  $('resultat').classList.toggle('perdu', $('resT').textContent === 'Défaite'); va('resultat'); $('rejouer').focus(); fx = []; for (let i = 0; i < 4; i++) coin(1 + i * .18, i * .16);
 }
 $('retourTitre').onclick = $('menuR').onclick = $('menuP').onclick = () => { if (net && ecran === 'jeu') ENLIGNE.quitter(); ENLIGNE.quitterSalon(); net = null; sim = null; va('titre'); };
 $('rejouer').onclick = () => { if (net) { const p = places.find(p => p.h === 0), t = p.type; net = null; sim = null; places = MODES.ligne(); Object.assign(places[0], { type: t, couleur: coulPref[t] || 0, niveau: ENLIGNE.compte().niveau }); if (ENLIGNE.salon()) ENLIGNE.revanche(); else ENLIGNE.chercher(reg.format, t, places[0].couleur); } else demarrer(); };
@@ -246,7 +294,7 @@ $('son').onclick = () => { son = !son; majSon(); audio(); try { localStorage.set
 
 // ---------- Boucle
 let cam = null, av = performance.now(), reste = 0;
-function majHud() { sim.f.forEach((f, i) => { const d = $('hud').children[i], g = d.querySelector('.gros'), v = Math.floor(f.dmg); if (g._v !== v) { g._v = v; g.innerHTML = v + '<small>%</small>'; g.style.color = v < 40 ? '#181818' : v < 90 ? '#c93a17' : '#d6004a'; } const w = d.querySelector('.vies'); if (w._v !== f.vies) { w._v = f.vies; w.innerHTML = sim.entrainement ? '' : '<i></i>'.repeat(Math.max(0, f.vies)); } d.classList.toggle('mort', f.etat === 'elimine'); }); }
+function majHud() { sim.f.forEach((f, i) => { const d = $('hud').children[i], g = d.querySelector('.gros'), v = Math.floor(f.dmg); if (g._v !== v) { g._v = v; g.innerHTML = v + '<small>%</small>'; g.style.color = v < 40 ? '#ffffff' : v < 90 ? '#ffa14d' : '#ff6ad5'; } const w = d.querySelector('.vies'); if (w._v !== f.vies) { w._v = f.vies; w.innerHTML = sim.entrainement ? '' : '<i></i>'.repeat(Math.max(0, f.vies)); } d.classList.toggle('mort', f.etat === 'elimine'); }); }
 function dessineCombat(t) {
   for (const f of sim.f) {
     if (f.etat === 'elimine' || (f.etat === 'retour' && f.t < 60)) continue;
@@ -273,7 +321,7 @@ function dessineCombat(t) {
 }
 function camera(dt, asp) {
   let c;
-  if (ecran === 'titre' || !['choix', 'resultat', 'jeu'].includes(ecran)) { const a = asp < 1; c = { oeil: [a ? 1.5 : -.9 * asp, 1.75, a ? 21 : 11.6], cible: [a ? .8 : -.68 * asp, a ? .5 : 1.2, 0], fov: .55 }; }
+  if (ecran === 'titre' || !['choix', 'resultat', 'jeu'].includes(ecran)) { const a = asp < 1; c = { oeil: [a ? 1.5 : -1.18 * asp, 1.75, a ? 21 : 11.6], cible: [a ? .8 : -.96 * asp, a ? .5 : 1.2, 0], fov: .55 }; }
   else if (ecran === 'choix') c = asp < 1.1 ? { oeil: [0, 2, 30], cible: [0, 9, 0], fov: .5 } : { oeil: [-1.2 * asp / 1.7, 1.2, 9.5], cible: [-1.2 * asp / 1.7, -.05, 0], fov: .5 };
   else if (ecran === 'resultat') c = { oeil: [-1.5, 1.6, 10], cible: [-1.5, 1.25, 0], fov: .5 };
   else {
@@ -297,12 +345,12 @@ function image(n) {
     if (k > (net ? 12 : 6)) reste = 0; majHud();
     if (sim.fini > 95 && !net) { resultat(); }
   }
-  const monde = ecran === 'jeu' && sim ? CLES.indexOf(sim.arene) : ecran === 'choix' && ARENES[reg.arene] && mode !== 'ligne' ? CLES.indexOf(reg.arene) : 0;
+  const monde = ecran === 'jeu' && sim ? CLES.indexOf(sim.arene) : ecran === 'resultat' && sim ? CLES.indexOf(sim.arene) : ecran === 'choix' && ARENES[reg.arene] && mode !== 'ligne' ? CLES.indexOf(reg.arene) : 2;
   decor(t, monde, ecran === 'jeu' && sim ? COMBAT.arene(sim) : monde ? { plateformes: [] } : null); dessineFx(enPause ? 0 : dt * 60);
   const vitrine = (ty, x, etat, dir, i, lacet, z, couleur) => CANARDS.dessiner(R, K, ty, { i, couleur, x, y: 0, z: z || 0, vx: 0, vy: 0, dir, sol: true, etat, t: 0, lacet }, t, {});
-  if (!['choix', 'resultat', 'jeu'].includes(ecran)) { vitrine('pixel', -.7, 'libre', 1, 0, -1.2, .7); vitrine('kubik', 1.05, 'libre', 1, 1, -1.3, -.5); vitrine('turbo', 2.75, 'libre', -1, 2, Math.PI + .85, .9); }
+  if (!['choix', 'resultat', 'jeu'].includes(ecran)) { vitrine('pixel', .05, 'libre', 1, 0, -1.2, .5); vitrine('kubik', 1.62, 'libre', 1, 1, -1.35, -1.2); vitrine('turbo', 2.72, 'libre', -1, 2, Math.PI + .85, .9); }
   else if (ecran === 'choix') vitrine(vu, cam ? (innerWidth / innerHeight) * 1.05 - .2 : 1.6, 'libre', 1, 0, -1.05 + Math.sin(t * .8) * .45, 0, places[actif].type === vu ? places[actif].couleur : coulPref[vu] || 0);
-  else if (ecran === 'resultat' && sim) { const g = sim.f.filter(f => f.eq === sim.gagnant); g.forEach((f, i) => vitrine(f.type, (g.length > 1 ? -.7 : .6) + i * 2.2, 'salutFin', 1, i, -.95, 0, places[f.i].couleur)); }
+  else if (ecran === 'resultat' && sim) { if (!$('resultat').classList.contains('perdu')) for (let i = 0; i < 70; i++) { const h = 9 - (t * (1.6 + i % 5 * .35) + i * 1.7) % 12; if (h > .1) R.dessine(D.cube, M.suite(M.t(-7 + i * 5.3 % 17 + Math.sin(t * 1.5 + i) * .4, h, -4 + i % 7), M.ry(t * 3 + i), M.rx(t * 2.4 + i), M.s(.2, .2, .03)), { teinte: rgb([VERT, ORAN, ROSE, '#ffffff', '#3d68ff'][i % 5]), lum: .9, sansOmbre: 1 }); } const g = sim.f.filter(f => f.eq === sim.gagnant); g.forEach((f, i) => vitrine(f.type, (g.length > 1 ? -.7 : .6) + i * 2.2, 'salutFin', 1, i, -.95, 0, places[f.i].couleur)); }
   else if (sim && net) { const l = sim.f.map(f => [f.x, f.y]); sim.f.forEach((f, i) => { f.x += net.ecarts[i][0]; f.y += net.ecarts[i][1]; }); dessineCombat(t); sim.f.forEach((f, i) => { [f.x, f.y] = l[i]; }); }
   else if (sim) dessineCombat(t);
   const vueC = camera(dt, w / h); vueC.monde = monde; R.rendre(vueC, t, w, h);

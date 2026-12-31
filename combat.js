@@ -13,7 +13,7 @@ const ARENES = {
     plateformes: [{ x0: -7.2, x1: -3.2, y: 2.7 }, { x0: 3.2, x1: 7.2, y: 2.7 }, { x0: -2, x1: 2, y: 5.3 }] },
   serveurs: { nom: 'La salle des serveurs', sol: { x0: -6, x1: 6, y: 0, bas: -2.2 }, mort: { x: 18.5, haut: 16, bas: -9 }, departs: [[-4, 0], [4, 0], [-1.5, 0], [1.5, 0]],
     plateformes: [{ x0: -11.2, x1: -7.6, y: 2, bouge: { ax: 0, ay: 2.2, per: 420, ph: 0 } }, { x0: 7.6, x1: 11.2, y: 2, bouge: { ax: 0, ay: 2.2, per: 420, ph: Math.PI } }, { x0: -1.7, x1: 1.7, y: 4.4, bouge: { ax: 3.6, ay: 0, per: 600, ph: 0 } }] },
-  toit: { nom: 'Le toit du campus', sol: { x0: -12, x1: 12, y: 0, bas: -2.2 }, mort: { x: 22, haut: 17, bas: -9 }, departs: [[-7, 0], [7, 0], [-3, 0], [3, 0]],
+  toit: { nom: 'Le campus de Nancy', sol: { x0: -12, x1: 12, y: 0, bas: -2.2 }, mort: { x: 22, haut: 17, bas: -9 }, departs: [[-7, 0], [7, 0], [-3, 0], [3, 0]],
     plateformes: [{ x0: -10.5, x1: -7, y: 2.5 }, { x0: -5.4, x1: -1.6, y: 4.7 }, { x0: 1, x1: 4.6, y: 2.7 }, { x0: 6.6, x1: 10.4, y: 5.2 }] },
 };
 // L'arène à l'image n : les plateformes mobiles sont une simple fonction du temps, donc identiques partout
