@@ -2,7 +2,7 @@
 
 Les comptes et les combats en ligne passent par un serveur Cloudflare : https://coin-coin-clash.canards-club.workers.dev. La page GitHub l'utilise aussi.
 
-Après un changement de règles dans `combat.js`, augmenter `VERSION` et mettre à jour les deux adresses.
+Après un changement de règles dans `combat.js`, augmenter `VERSION` et mettre à jour les deux adresses. À chaque mise à jour, augmenter aussi le `?v=` des fichiers dans `index.html`, pour que personne ne garde d'anciens fichiers. Mettre à jour hors atelier : les combats en cours sont coupés.
 
 ## Essayer sur ton PC ou en atelier
 
