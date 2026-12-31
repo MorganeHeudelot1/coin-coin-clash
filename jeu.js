@@ -409,6 +409,9 @@ ENLIGNE.brancher({
 const derniere = { v: null };
 // temps de calcul réel d'une image, carte graphique comprise (pour les réglages)
 const mesurer = (n = 20) => { const [v, w, h, m] = derniere.v, g = R.gl, p = new Uint8Array(4), s = performance.now(); for (let i = 0; i < n; i++) { decor(i / 60, m, sim ? COMBAT.arene(sim) : m ? { plateformes: [] } : null); if (sim) dessineCombat(i / 60); R.rendre(v, i / 60, w, h); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, p); } return { ms: +((performance.now() - s) / n).toFixed(1), w, h, leger: v.leger }; };
+// premier lancement : si une image prend trop de temps à calculer, on passe tout seul en image rapide (le bouton permet de revenir)
+let choisi = false; try { choisi = !!localStorage.getItem('ccc-image'); } catch (e) {}
+if (!choisi) setTimeout(function essai() { if (rapide || ecran === 'jeu') return; if (!derniere.v || document.hidden) return void setTimeout(essai, 1500); mesurer(1); if (mesurer(3).ms > 15) { rapide = true; majImage(); } }, 1500);
 window.CCC = { mesurer, net: () => net, sim: () => sim, etat: () => ecran };
 requestAnimationFrame(image);
 })();
