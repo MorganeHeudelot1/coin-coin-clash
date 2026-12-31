@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "coin-coin-clash",
+  "main": "serveur/cloudflare.mjs",
+  "compatibility_date": "2026-10-01",
+  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/ws"] },
+  "durable_objects": { "bindings": [{ "name": "SALLE", "class_name": "Salle" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Salle"] }],
+  // Autres sites autorisés à utiliser ce serveur, séparés par des virgules
+  "vars": { "ORIGINES": "https://morganeheudelot1.github.io" }
+}

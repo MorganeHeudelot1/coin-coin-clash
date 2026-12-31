@@ -1,0 +1,12 @@
+{
+  "name": "coin-coin-clash",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "start": "node serveur/local.mjs",
+    "test": "node tests/serveur.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "engines": { "node": ">=22.13" },
+  "devDependencies": { "wrangler": "^4.0.0" }
+}

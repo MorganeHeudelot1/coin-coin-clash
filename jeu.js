@@ -4,7 +4,7 @@
 const $ = i => document.getElementById(i), { T, FICHES, ARENE } = COMBAT, { M, Geo } = RENDU;
 const cv = $('scene'), R = RENDU.creer(cv), calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const COUL = ['#00ff97', '#ff5f3a', '#ff1ef7', '#7f9bff'], rgb = h => RENDU.hex(h);
-function bulle(t) { $('bulle').textContent = t; $('bulle').classList.add('on'); clearTimeout(bulle.t); bulle.t = setTimeout(() => $('bulle').classList.remove('on'), 2600); }
+function bulle(t) { if (!t) { $('bulle').classList.remove('on'); return; } $('bulle').textContent = t; $('bulle').classList.add('on'); clearTimeout(bulle.t); bulle.t = setTimeout(() => $('bulle').classList.remove('on'), 2600); }
 if (!R) { bulle('Ce navigateur ne gère pas la 3D (WebGL2). Essaie avec Chrome, Edge ou Firefox à jour.'); $('bulle').style.opacity = 1; return; }
 let K;
 try { K = CANARDS.construire(R, window.MODELES); } catch (e) { bulle('Les modèles 3D n’ont pas pu se charger. Recharge la page.'); console.error(e); return; }
@@ -108,7 +108,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape') { if ($('touches').classList.contains('on')) $('touches').classList.remove('on'); else if (enPause) pause(false); else if (ecran === 'choix') va('titre'); }
   if (ecran === 'choix' && e.code.startsWith('Arrow') && document.activeElement.classList.contains('case')) { const l = [...$('grille').children], c = getComputedStyle($('grille')).gridTemplateColumns.split(' ').length, i = l.indexOf(document.activeElement) + ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -c, ArrowDown: c })[e.code]; if (l[i]) { l[i].focus(); e.preventDefault(); } }
 });
-addEventListener('keyup', e => bas.delete(e.code)); addEventListener('blur', () => { bas.clear(); if (ecran === 'jeu' && !enPause && sim && !sim.fini) pause(true); }); addEventListener('pointerdown', audio);
+addEventListener('keyup', e => bas.delete(e.code)); addEventListener('blur', () => { bas.clear(); if (ecran === 'jeu' && !enPause && sim && !sim.fini && !net) pause(true); }); addEventListener('pointerdown', audio);
 
 // ---------- Portraits et grille
 function portrait(type, o, w = 200, h = 170) {
@@ -130,16 +130,17 @@ for (let i = 0; i < NB; i++) {
 }
 
 // ---------- Menus
-let ecran = 'titre', mode = 'solo', places = [], actif = 0, vu = 'pixel', reg = { niveau: 1, vies: 3 }, sim = null, ias = [], enPause = false;
+let ecran = 'titre', mode = 'solo', places = [], actif = 0, vu = 'pixel', reg = { niveau: 1, vies: 3, format: '1v1' }, net = null, sim = null, ias = [], enPause = false;
 const coulDe = i => places[i] ? places[i].c : i;
 const MODES = {
   solo: () => [{ nom: 'Toi', type: 'pixel', c: 0, h: 0 }, { nom: 'Ordinateur', type: 'kubik', c: 1 }],
   equipe: () => [{ nom: 'Toi', type: 'pixel', c: 0, h: 0, eq: 0 }, { nom: 'Coéquipier', type: 'turbo', c: 2, eq: 0 }, { nom: 'Adversaire 1', type: 'kubik', c: 1, eq: 1 }, { nom: 'Adversaire 2', type: 'turbo', c: 3, eq: 1 }],
   duo: () => [{ nom: 'Joueur 1', type: 'pixel', c: 0, h: 0 }, { nom: 'Joueur 2', type: 'turbo', c: 1, h: 1 }],
+  ligne: () => [{ nom: 'Toi', type: 'pixel', c: 0, h: 0 }],
   libre: () => [{ nom: 'Toi', type: 'pixel', c: 0, h: 0 }, { nom: 'Cible', type: 'kubik', c: 1 }],
 };
 function va(e) {
-  ecran = e; for (const s of ['titre', 'choix', 'resultat', 'pause', 'touches']) $(s).classList.toggle('on', s === e); $('hud').classList.toggle('on', e === 'jeu'); $('aide').classList.toggle('on', e === 'jeu' && mode !== 'duo' && (mode === 'libre' || !connu)); $('pauseB').hidden = e !== 'jeu'; enPause = false; bas.clear(); $('outils').style.visibility = '';
+  ecran = e; for (const s of ['titre', 'choix', 'resultat', 'pause', 'touches', 'compte', 'code', 'profil', 'attente']) $(s).classList.toggle('on', s === e); $('hud').classList.toggle('on', e === 'jeu'); $('aide').classList.toggle('on', e === 'jeu' && mode !== 'duo' && (mode === 'libre' || !connu)); if ($('puce').textContent) $('puce').hidden = e !== 'titre' && e !== 'choix'; $('pauseB').hidden = e !== 'jeu'; enPause = false; bas.clear(); $('outils').style.visibility = '';
   if (e === 'choix') { dessinePlaces(); vu = places[actif].type; fiche(); $('grille').children[TYPES.indexOf(vu)].focus({ preventScroll: true }); }
 }
 function fiche() {
@@ -149,34 +150,47 @@ function fiche() {
 function dessinePlaces() {
   const z = $('places'); z.textContent = '';
   places.forEach((p, i) => { const b = document.createElement('button'); b.className = 'place' + (i === actif ? ' on' : ''); b.style.setProperty('--c', COUL[p.c]); b.append(copie(p.type)); const d = document.createElement('span'); d.innerHTML = `<small>${p.nom}</small><b>${FICHES[p.type].nom}</b>`; b.append(d); b.onclick = () => { actif = i; vu = p.type; dessinePlaces(); fiche(); }; z.append(b); });
-  const s = (id, l, v, o) => { const d = document.createElement('label'); d.className = 'regl'; d.append(l); const e = document.createElement('select'); e.id = id; for (const [k, t] of o) e.add(new Option(t, k, false, +k === v)); e.onchange = () => { reg[id] = +e.value; }; d.append(e); z.append(d); };
+  const s = (id, l, v, o) => { const d = document.createElement('label'); d.className = 'regl'; d.append(l); const e = document.createElement('select'); e.id = id; for (const [k, t] of o) e.add(new Option(t, k, false, k == v)); e.onchange = () => { reg[id] = id === 'format' ? e.value : +e.value; }; d.append(e); z.append(d); };
   if (mode === 'solo' || mode === 'equipe') s('niveau', 'Niveau', reg.niveau, [[1, 'Facile'], [2, 'Moyen'], [3, 'Costaud']]);
-  if (mode !== 'libre') s('vies', 'Vies', reg.vies, [[1, '1'], [3, '3'], [5, '5']]);
-  const g = document.createElement('button'); g.className = 'b fort'; g.id = 'go'; g.textContent = 'Au combat'; g.onclick = demarrer; z.append(g);
+  if (mode === 'ligne') s('format', 'Format', reg.format, [['1v1', '1 contre 1'], ['2v2', '2 contre 2']]);
+  if (mode !== 'libre' && mode !== 'ligne') s('vies', 'Vies', reg.vies, [[1, '1'], [3, '3'], [5, '5']]);
+  const g = document.createElement('button'); g.className = 'b fort'; g.id = 'go'; g.textContent = mode === 'ligne' ? 'Chercher un combat' : 'Au combat'; g.onclick = mode === 'ligne' ? () => ENLIGNE.chercher(reg.format, places[0].type) : demarrer; z.append(g);
   document.querySelectorAll('.case.ok').forEach(c => { const p = places[actif].type === c.dataset.t; c.classList.toggle('pris', p); c.style.setProperty('--c', COUL[places[actif].c]); });
 }
 function choisir(t) { places[actif].type = t; vu = t; coin(HAUT[t]); if (actif < places.length - 1) actif++; dessinePlaces(); fiche(); if (actif === places.length - 1) $('go').focus({ preventScroll: true }); }
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; places = MODES[mode](); actif = 0; coin(1); va('choix'); });
+// Combat en ligne : mêmes règles, mais c'est le serveur qui arbitre
+function demarrerEnLigne(o, c) {
+  net = c; sim = c.sim; places = o.joueurs.map((j, i) => ({ nom: j.pseudo, type: j.type, eq: j.equipe, c: i, h: i === o.moi ? 0 : undefined })); ias = [];
+  preparer(); coin(1.2);
+}
 function demarrer() {
+  net = null;
   const deps = mode === 'equipe' ? [0, 2, 1, 3] : [0, 1];
   sim = COMBAT.creer({ joueurs: places.map((p, i) => ({ type: p.type, equipe: p.eq === undefined ? i : p.eq })), departs: deps, vies: reg.vies, graine: Date.now() & 0xffffff, entrainement: mode === 'libre', compte: mode === 'libre' ? 1 : 181 });
-  ias = places.map((p, i) => p.h !== undefined ? null : COMBAT.creerIA(mode === 'libre' ? 0 : reg.niveau, Date.now() + i * 991)); fx = []; ralenti = 0; cam = null; lu.clear();
-  $('hud').innerHTML = ''; places.forEach((p, i) => { const d = document.createElement('div'); d.className = 'pv'; d.style.setProperty('--c', COUL[p.c]); d.append(copie(p.type)); const s = document.createElement('div'); s.innerHTML = `<em>${p.nom}</em><span class="gros"></span><div class="vies"></div>`; d.append(s); $('hud').append(d); });
+  ias = places.map((p, i) => p.h !== undefined ? null : COMBAT.creerIA(mode === 'libre' ? 0 : reg.niveau, Date.now() + i * 991));
+  preparer();
+}
+function preparer() {
+  fx = []; ralenti = 0; cam = null; lu.clear();
+  $('hud').innerHTML = ''; places.forEach((p, i) => { const d = document.createElement('div'); d.className = 'pv'; d.style.setProperty('--c', COUL[p.c]); d.append(copie(p.type)); const s = document.createElement('div'); s.innerHTML = '<em></em><span class="gros"></span><div class="vies"></div>'; s.firstChild.textContent = p.nom; d.append(s); $('hud').append(d); });
   $('aide').innerHTML = [['Z Q S D', 'ou flèches : bouger'], ['Espace', 'sauter (2 fois)'], ['J', 'attaque'], ['K', 'spécial'], ['L', 'coup chargé'], ['Maj', 'bouclier'], ['Z + K', 'revenir dans l’arène']].map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('');
   va('jeu'); document.activeElement.blur();
 }
-function pause(o) { if (ecran !== 'jeu') return; enPause = o; $('pause').classList.toggle('on', o); bas.clear(); lu.clear(); if (o) $('reprendre').focus(); else document.activeElement.blur(); }
+function pause(o) { if (ecran !== 'jeu') return; enPause = o; $('pause').classList.toggle('on', o); $('pauseT').textContent = net ? 'Le combat continue' : 'Pause'; $('changerP').hidden = !!net; $('menuP').textContent = net ? 'Abandonner' : 'Menu'; bas.clear(); lu.clear(); if (o) $('reprendre').focus(); else document.activeElement.blur(); }
 // l'aide aux touches reste affichée jusqu'à la fin du premier combat
 let connu = false; try { connu = localStorage.getItem('ccc-connu') === 'oui'; } catch (e) {}
-function resultat() {
+function resultat(parti) {
   connu = true; try { localStorage.setItem('ccc-connu', 'oui'); } catch (e) {}
   const g = sim.gagnant, eq = sim.f.filter(f => f.eq === g), moi = places.findIndex(p => p.h === 0);
   $('resT').textContent = g < 0 ? 'Égalité' : mode === 'duo' ? places[eq[0].i].nom + ' gagne' : sim.f[moi].eq === g ? 'Victoire' : 'Défaite';
-  $('scores').innerHTML = sim.f.map(f => `<div><span>${places[f.i].nom} · ${FICHES[f.type].nom}</span><b>${f.ko} éjection${f.ko > 1 ? 's' : ''}</b></div>`).join('');
+  $('scores').textContent = ''; for (const f of sim.f) { const d = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = places[f.i].nom + ' · ' + FICHES[f.type].nom; b.textContent = parti && parti[f.i] ? 'parti' : f.ko + ' éjection' + (f.ko > 1 ? 's' : ''); d.append(a, b); $('scores').append(d); }
+  $('rejouer').textContent = net ? 'Autre combat' : 'Revanche'; $('resC').hidden = !net; if (net) { const c = ENLIGNE.compte(); $('resC').textContent = `${c.victoires} victoire${c.victoires > 1 ? 's' : ''} sur ${c.combats} combat${c.combats > 1 ? 's' : ''}, sauvegardé${c.combats > 1 ? 's' : ''} sur ton compte.`; }
   va('resultat'); $('rejouer').focus(); fx = []; for (let i = 0; i < 4; i++) coin(1 + i * .18, i * .16);
 }
-$('retourTitre').onclick = $('menuR').onclick = $('menuP').onclick = () => { sim = null; va('titre'); };
-$('rejouer').onclick = demarrer; $('changer').onclick = $('changerP').onclick = () => { sim = null; actif = 0; va('choix'); };
+$('retourTitre').onclick = $('menuR').onclick = $('menuP').onclick = () => { if (net && ecran === 'jeu') ENLIGNE.quitter(); net = null; sim = null; va('titre'); };
+$('rejouer').onclick = () => { if (net) { const t = places.find(p => p.h === 0).type; net = null; sim = null; places = MODES.ligne(); places[0].type = t; ENLIGNE.chercher(reg.format, t); } else demarrer(); };
+$('changer').onclick = $('changerP').onclick = () => { if (net) { if (ecran === 'jeu') ENLIGNE.quitter(); const t = places.find(p => p.h === 0).type; places = MODES.ligne(); places[0].type = t; net = null; } sim = null; actif = 0; va('choix'); };
 $('pauseB').onclick = () => pause(true); $('reprendre').onclick = () => pause(false);
 $('ouvreTouches').onclick = $('touchesP').onclick = () => { $('touches').classList.add('on'); $('fermeTouches').focus(); }; $('fermeTouches').onclick = () => $('touches').classList.remove('on');
 const majSon = () => { $('son').textContent = 'Son : ' + (son ? 'oui' : 'non'); $('son').setAttribute('aria-pressed', son); if (sortie) sortie.gain.value = son ? .5 : 0; }; majSon();
@@ -211,7 +225,7 @@ function dessineCombat(t) {
 }
 function camera(dt, asp) {
   let c;
-  if (ecran === 'titre') { const a = asp < 1; c = { oeil: [a ? 1.5 : -.9 * asp, 1.75, a ? 21 : 11.6], cible: [a ? .8 : -.68 * asp, a ? .5 : 1.2, 0], fov: .55 }; }
+  if (ecran === 'titre' || !['choix', 'resultat', 'jeu'].includes(ecran)) { const a = asp < 1; c = { oeil: [a ? 1.5 : -.9 * asp, 1.75, a ? 21 : 11.6], cible: [a ? .8 : -.68 * asp, a ? .5 : 1.2, 0], fov: .55 }; }
   else if (ecran === 'choix') c = asp < 1.1 ? { oeil: [0, 2, 30], cible: [0, 9, 0], fov: .5 } : { oeil: [-1.2 * asp / 1.7, 1.2, 9.5], cible: [-1.2 * asp / 1.7, -.05, 0], fov: .5 };
   else if (ecran === 'resultat') c = { oeil: [-1.5, 1.6, 10], cible: [-1.5, 1.25, 0], fov: .5 };
   else {
@@ -228,21 +242,28 @@ function image(n) {
   let dt = Math.min(.1, (n - av) / 1000); av = n; const t = n / 1000; musique();
   if (dt > .03 && dt < .1) { if (++lents > 90 && qual > .6) { qual -= .15; lents = 0; } } else if (lents > 0) lents--;
   const dpr = Math.min(devicePixelRatio || 1, 2) * qual, w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-  if (ecran === 'jeu' && sim && !enPause) {
+  if (ecran === 'jeu' && sim && (!enPause || net)) {
     let v = 1; if (ralenti > 0) { ralenti--; v = .3; }
-    reste += dt * 60 * v; let k = 0;
-    while (reste >= 1 && k++ < 6) { reste--; const e = places.map((p, i) => p.h === undefined ? ias[i](sim, i) : lire(mode === 'duo' ? DUO[p.h] : SEUL)); lu.clear(); COMBAT.tick(sim, e); effets(sim.ev); }
-    if (k > 6) reste = 0; majHud();
-    if (sim.fini > 95) { resultat(); }
+    reste += dt * 60 * (net ? net.vitesse : v); let k = 0;
+    while (reste >= 1 && k++ < (net ? 12 : 6)) { reste--; if (net) { effets(net.tour(enPause ? 0 : lire(SEUL))); lu.clear(); continue; } const e = places.map((p, i) => p.h === undefined ? ias[i](sim, i) : lire(mode === 'duo' ? DUO[p.h] : SEUL)); lu.clear(); COMBAT.tick(sim, e); effets(sim.ev); }
+    if (k > (net ? 12 : 6)) reste = 0; majHud();
+    if (sim.fini > 95 && !net) { resultat(); }
   }
   decor(t); dessineFx(enPause ? 0 : dt * 60);
   const vitrine = (ty, x, etat, dir, i, lacet, z) => CANARDS.dessiner(R, K, ty, { i, x, y: 0, z: z || 0, vx: 0, vy: 0, dir, sol: true, etat, t: 0, lacet }, t, {});
-  if (ecran === 'titre') { vitrine('pixel', -.7, 'libre', 1, 0, -1.2, .7); vitrine('kubik', 1.05, 'libre', 1, 1, -1.3, -.5); vitrine('turbo', 2.75, 'libre', -1, 2, Math.PI + .85, .9); }
+  if (!['choix', 'resultat', 'jeu'].includes(ecran)) { vitrine('pixel', -.7, 'libre', 1, 0, -1.2, .7); vitrine('kubik', 1.05, 'libre', 1, 1, -1.3, -.5); vitrine('turbo', 2.75, 'libre', -1, 2, Math.PI + .85, .9); }
   else if (ecran === 'choix') vitrine(vu, cam ? (innerWidth / innerHeight) * 1.05 - .2 : 1.6, 'libre', 1, 0, -1.05 + Math.sin(t * .8) * .45);
   else if (ecran === 'resultat' && sim) { const g = sim.f.filter(f => f.eq === sim.gagnant); g.forEach((f, i) => vitrine(f.type, (g.length > 1 ? -.7 : .6) + i * 2.2, 'salutFin', 1, i, -.95)); }
+  else if (sim && net) { const l = sim.f.map(f => [f.x, f.y]); sim.f.forEach((f, i) => { f.x += net.ecarts[i][0]; f.y += net.ecarts[i][1]; }); dessineCombat(t); sim.f.forEach((f, i) => { [f.x, f.y] = l[i]; }); }
   else if (sim) dessineCombat(t);
   R.rendre(camera(dt, w / h), t, w, h);
 }
-window.CCC = { sim: () => sim, etat: () => ecran };
+$('enLigne').onclick = () => { coin(1); ENLIGNE.ouvrir(); };
+ENLIGNE.brancher({
+  va, bulle, ecran: () => ecran, mode: () => mode, lancer: demarrerEnLigne,
+  choisirEnLigne: c => { mode = 'ligne'; net = null; sim = null; places = MODES.ligne(); places[0].type = FICHES[c.favori] ? c.favori : 'pixel'; actif = 0; va('choix'); },
+  finir: o => { if (ecran === 'jeu') { if (enPause) pause(false); resultat(o.lache); } },
+});
+window.CCC = { net: () => net, sim: () => sim, etat: () => ecran };
 requestAnimationFrame(image);
 })();

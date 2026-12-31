@@ -412,6 +412,18 @@ function creerIA(niveau, graine) {
   };
 }
 
-const API = { T, ARENE, FICHES, COUPS, creer, tick, donnees, creerIA, clamp, hasard };
+/* PHOTO DE L'ÉTAT : ce que le serveur envoie aux joueurs, sous forme compacte */
+const CHAMPS = ['x', 'y', 'vx', 'vy', 'rx', 'ry', 'dir', 'sol', 'pl', 'etat', 't', 'coup', 'charge', 'touche', 'dmg', 'vies', 'sauts', 'etourdi', 'gel', 'bouclier', 'inv', 'invisible', 'chuteLibre', 'traverse', 'avant', 'bordCd', 'rapide', 'ko', 'infl', 'esquiveAir', 'dernier', 'mem', 'memT', 'fort', 'lag', 'rdir'];
+const CHAMPS_TIR = ['id', 'type', 'de', 'eq', 'x', 'y', 'vx', 'vy', 'g', 'vie', 'age', 'r', 'd', 'a', 'b', 'k', 'explose', 'piege', 'sol'];
+const court = v => typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1e5) / 1e5 : v === true ? 1 : v === false ? 0 : v === undefined ? null : v;
+const photo = s => [s.n, s.graine, s.fini, s.compte, s.idTir, s.gagnant, s.f.map(f => CHAMPS.map(c => court(f[c]))), s.tirs.map(p => CHAMPS_TIR.map(c => court(p[c])))];
+function charger(s, e) {
+  [s.n, s.graine, s.fini, s.compte, s.idTir, s.gagnant] = e;
+  e[6].forEach((v, i) => CHAMPS.forEach((c, k) => { s.f[i][c] = c === 'touche' ? Object.assign({}, v[k]) : v[k]; }));
+  s.tirs = e[7].map(v => { const p = {}; CHAMPS_TIR.forEach((c, k) => { p[c] = v[k]; }); return p; });
+  return s;
+}
+
+const API = { T, ARENE, FICHES, COUPS, creer, tick, donnees, creerIA, clamp, hasard, photo, charger };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.COMBAT = API;
 })(typeof window !== 'undefined' ? window : globalThis);

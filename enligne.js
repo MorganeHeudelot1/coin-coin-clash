@@ -1,0 +1,107 @@
+/* EN LIGNE : connexion au serveur, écrans de compte et synchronisation des combats.
+   Le serveur décide de tout. Pour que les touches répondent tout de suite, chaque PC calcule un peu en avance
+   puis se recale sur la photo envoyée par le serveur en rejouant les dernières touches. */
+const ENLIGNE = (() => {
+'use strict';
+const $ = i => document.getElementById(i);
+let prise = null, attente = null, compte = null, jeu = null, combat = null;
+const lireJeton = () => { try { return sessionStorage.getItem('ccc-jeton'); } catch (e) { return null; } }, garder = j => { try { j ? sessionStorage.setItem('ccc-jeton', j) : sessionStorage.removeItem('ccc-jeton'); } catch (e) { /* navigation privée */ } };
+const dire = o => { if (prise && prise.readyState === 1) prise.send(JSON.stringify(o)); };
+
+function connecter() {
+  if (prise && prise.readyState === 1) return Promise.resolve();
+  if (attente) return attente;
+  return attente = new Promise((ok, non) => {
+    const base = window.CCC_SERVEUR || (/^http/.test(location.protocol) ? location.origin : ''); if (!base) { attente = null; return non(new Error('hors ligne')); }
+    let p; try { p = new WebSocket(base.replace(/^http/, 'ws').replace(/\/$/, '') + '/ws'); } catch (e) { attente = null; return non(e); }
+    const fin = setTimeout(() => p.close(), 8000);
+    p.onopen = () => { clearTimeout(fin); prise = p; attente = null; ok(); };
+    p.onmessage = e => { if (p === prise) recevoir(JSON.parse(e.data)); };
+    p.onclose = () => { clearTimeout(fin); if (attente && prise !== p) { attente = null; return non(new Error('fermé')); } if (prise === p) { prise = null; const jouait = combat; combat = null; const c = compte; compte = null; peindre(); if (jouait || ['attente', 'profil'].includes(jeu.ecran()) || (c && jeu.mode() === 'ligne')) { jeu.va('titre'); jeu.bulle('Connexion au serveur perdue.'); } } };
+  });
+}
+setInterval(() => dire({ t: 'ping' }), 40000);
+
+function recevoir(o) {
+  if (o.t === 's') { if (combat) combat.photo(o); return; }
+  occupe(false);
+  if (o.t === 'compte') { compte = o; garder(o.jeton); peindre(); if (o.secours) { $('codeS').textContent = o.secours; $('codeOk').checked = false; $('codeSuite').disabled = true; jeu.va('code'); } else choisir(); }
+  else if (o.t === 'perime') { garder(null); ouvrirCompte(); }
+  else if (o.t === 'refus') { const e = jeu.ecran(); if (e === 'compte') { $('cErreur').textContent = o.msg; $('cPseudo').focus(); } else if (e === 'profil') $('pErreur').textContent = o.msg; else { if (e === 'attente') jeu.va('choix'); jeu.bulle(o.msg); } }
+  else if (o.t === 'remplace') { garder(null); compte = null; combat = null; const p = prise; prise = null; p.close(); peindre(); jeu.va('titre'); jeu.bulle('Ce compte vient de se connecter ailleurs.'); }
+  else if (o.t === 'sorti') { compte = null; garder(null); peindre(); jeu.va('titre'); jeu.bulle(o.supprime ? 'Ton compte est supprimé.' : 'Tu es déconnecté.'); }
+  else if (o.t === 'file') { $('aTexte').textContent = `${o.attente} joueur${o.attente > 1 ? 's' : ''} sur ${o.besoin}`; $('aNb').textContent = o.enLigne > 1 ? `${o.enLigne} joueurs connectés en ce moment` : 'Tu es la première personne connectée. Invite quelqu’un !'; }
+  else if (o.t === 'annule') jeu.va('choix');
+  else if (o.t === 'match') { combat = new Combat(o); jeu.lancer(o, combat); }
+  else if (o.t === 'quitte') { combat = null; if (o.msg) { jeu.va('titre'); jeu.bulle(o.msg); } }
+  else if (o.t === 'fin') { Object.assign(compte, o.compte); peindre(); const c = combat; combat = null; if (c) { c.sim.gagnant = o.gagnant; o.ko.forEach((k, i) => { c.sim.f[i].ko = k; }); jeu.finir(o); } }
+}
+
+// ---------- Un combat vu depuis ce PC
+class Combat {
+  constructor(o) {
+    this.moi = o.moi; this.sim = COMBAT.creer({ joueurs: o.joueurs.map(j => ({ type: j.type, equipe: j.equipe })), graine: o.graine, vies: o.vies, compte: o.compte });
+    this.touches = new Map(); this.aEnvoyer = []; this.debut = 0; this.vitesse = 1.12; this.vus = []; this.bruits = []; this.ecarts = this.sim.f.map(() => [0, 0]); this.photoN = 0; this.marges = []; this.repos = 0;
+  }
+  // un tour de jeu local ; renvoie les effets à montrer
+  tour(k) {
+    const s = this.sim; if (s.n - this.photoN > 90) return []; // serveur muet : on attend plutôt que d'inventer
+    this.touches.set(s.n, k); if (!this.aEnvoyer.length) this.debut = s.n; this.aEnvoyer.push(k);
+    if (this.aEnvoyer.length >= 2) { dire({ t: 'e', n: this.debut, k: this.aEnvoyer }); this.aEnvoyer = []; }
+    this.avancer(); this.trier(); const b = this.bruits; this.bruits = []; for (const e of this.ecarts) { e[0] *= .82; e[1] *= .82; } return b;
+  }
+  avancer() { const s = this.sim, n = s.n; COMBAT.tick(s, s.f.map((f, i) => i === this.moi ? this.touches.get(n) || 0 : f.avant | 0)); }
+  trier() { // un même effet recalculé plusieurs fois ne doit être montré qu'une fois
+    const s = this.sim; for (const e of s.ev) { if (['ko', 'fin', 'compte', 'retour'].includes(e.e)) continue; const c = e.e + e.i + (e.nom || e.type || ''), l = e.e === 'jet' ? 0 : e.e === 'touche' ? 5 : 12; if (this.vus.some(v => v[0] === c && Math.abs(v[1] - s.n) <= l)) continue; this.vus.push([c, s.n]); this.bruits.push(Object.assign({}, e)); }
+    if (this.vus.length > 60) this.vus.splice(0, 30);
+  }
+  photo(o) {
+    const s = this.sim, cible = s.n, av = s.f.map(f => [f.x, f.y, f.etat]); COMBAT.charger(s, o.e); this.photoN = s.n;
+    for (const n of this.touches.keys()) if (n < s.n) this.touches.delete(n);
+    let g = 0; while (s.n < cible && g++ < 90) { this.avancer(); if (cible - s.n < 14) this.trier(); }
+    s.f.forEach((f, i) => { const dx = av[i][0] - f.x, dy = av[i][1] - f.y, e = this.ecarts[i]; if (Math.hypot(dx, dy) > 3 || f.etat === 'retour' || f.etat === 'elimine' || av[i][2] === 'retour') e[0] = e[1] = 0; else { e[0] += dx; e[1] += dy; } });
+    if (o.v) for (const e of o.v) this.bruits.push(e);
+    // trop en retard (page ralentie, réseau qui change) : on saute d'un coup les tours manquants
+    if (this.repos > 0) this.repos--; else if (o.m < -1 && !s.fini) { const k = this.touches.get(s.n - 1) || 0; for (let i = Math.min(30, 3 - o.m); i > 0; i--) { this.touches.set(s.n, k); dire({ t: 'e', n: s.n, k: [k] }); this.avancer(); this.trier(); } this.aEnvoyer = []; this.marges = []; this.repos = 25; return; }
+    // garder nos touches 3 tours en avance sur le serveur : on accélère ou ralentit très légèrement
+    this.marges.push(o.m); if (this.marges.length > 12) this.marges.shift(); const m = Math.min(...this.marges); this.vitesse = COMBAT.clamp(1 + (3 - m) * .012, .94, s.compte > 0 ? 1.15 : 1.06);
+  }
+}
+
+// ---------- Écrans
+let vue = 'creer';
+const VUES = { creer: ['Créer un compte', 'Créer mon compte'], entrer: ['Se connecter', 'Me connecter'], secours: ['Mot de passe oublié', 'Changer mon mot de passe'] };
+function montrer(v) {
+  vue = v; $('cTitre').textContent = VUES[v][0]; $('cGo').textContent = VUES[v][1]; $('cErreur').textContent = ''; $('cCodeL').hidden = v !== 'secours'; $('cCode').required = v === 'secours'; $('cMdpT').textContent = v === 'secours' ? 'Nouveau mot de passe' : 'Mot de passe';
+  $('cMdp').autocomplete = v === 'entrer' ? 'current-password' : 'new-password'; $('cAide').hidden = v === 'entrer'; $('cAideP').hidden = v !== 'creer'; $('cInfo').hidden = v !== 'creer';
+  for (const b of document.querySelectorAll('[data-vue]')) { b.hidden = b.dataset.vue === v; }
+}
+const occupe = o => { $('cGo').disabled = o; };
+function ouvrirCompte() { montrer(vue === 'secours' ? 'entrer' : vue); $('cMdp').value = ''; jeu.va('compte'); $('cPseudo').focus(); }
+function choisir() { jeu.choisirEnLigne(compte); }
+function peindre() {
+  $('puce').hidden = !compte; if (!compte) { $('puce').textContent = ''; return; } $('puce').textContent = compte.pseudo; $('pNom').textContent = compte.pseudo;
+  $('pStats').innerHTML = ''; for (const [l, v] of [['Victoires', compte.victoires], ['Combats', compte.combats], ['Éjections', compte.ejections], ['Canards', compte.canards.length + ' sur 24']]) { const d = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = l; b.textContent = v; d.append(a, b); $('pStats').append(d); }
+}
+async function ouvrir() {
+  if (compte && prise) return choisir();
+  jeu.bulle('Connexion au serveur…');
+  try { await connecter(); } catch (e) { jeu.bulle('Le mode en ligne n’est pas disponible ici pour le moment.'); return; }
+  jeu.bulle(''); const j = lireJeton(); if (j) dire({ t: 'jeton', jeton: j }); else ouvrirCompte();
+}
+function brancher(j) {
+  jeu = j; montrer(lireVu() ? 'entrer' : 'creer');
+  document.querySelectorAll('[data-vue]').forEach(b => { b.onclick = () => { montrer(b.dataset.vue); $('cPseudo').focus(); }; });
+  $('cForm').onsubmit = async e => { e.preventDefault(); $('cErreur').textContent = ''; occupe(true); try { await connecter(); } catch (x) { occupe(false); $('cErreur').textContent = 'Le serveur ne répond pas. Réessaie dans un instant.'; return; } marquer(); dire({ t: vue, pseudo: $('cPseudo').value, mdp: $('cMdp').value, code: $('cCode').value }); $('cMdp').value = ''; };
+  $('cVoir').onclick = () => { const v = $('cMdp').type === 'password'; $('cMdp').type = v ? 'text' : 'password'; $('cVoir').textContent = v ? 'Cacher' : 'Voir'; };
+  $('cRetour').onclick = $('pRetour').onclick = () => jeu.va('titre');
+  $('codeOk').onchange = e => { $('codeSuite').disabled = !e.target.checked; }; $('codeSuite').onclick = () => { $('codeS').textContent = ''; choisir(); };
+  $('codeCopie').onclick = () => navigator.clipboard.writeText($('codeS').textContent).then(() => jeu.bulle('Code copié.'), () => jeu.bulle('Copie impossible : recopie-le à la main.'));
+  $('puce').onclick = () => { $('pErreur').textContent = ''; $('pMdp').value = ''; $('pSuppr').hidden = true; jeu.va('profil'); };
+  $('pJouer').onclick = choisir; $('pSortir').onclick = () => dire({ t: 'sortir' }); $('pOuvreSuppr').onclick = () => { $('pSuppr').hidden = false; $('pMdp').focus(); };
+  $('pSuppr').onsubmit = e => { e.preventDefault(); dire({ t: 'supprimer', mdp: $('pMdp').value }); $('pMdp').value = ''; };
+  $('aAnnule').onclick = () => dire({ t: 'annuler' });
+}
+const lireVu = () => { try { return localStorage.getItem('ccc-compte') === 'oui'; } catch (e) { return false; } }, marquer = () => { try { localStorage.setItem('ccc-compte', 'oui'); } catch (e) { /* rien */ } };
+return { brancher, ouvrir, chercher: (format, canard) => { $('aTexte').textContent = 'Recherche…'; $('aNb').textContent = ''; jeu.va('attente'); dire({ t: 'chercher', format, canard }); }, quitter: () => { dire({ t: 'quitter' }); combat = null; }, combat: () => combat, compte: () => compte };
+})();

@@ -48,4 +48,4 @@ Le jeu est en JavaScript, sans bibliothèque ni étape de compilation.
 
 ## État du projet
 
-Prototype. Prévus ensuite : combats en ligne, comptes avec pseudo et canards à débloquer par code secret.
+Prototype. Cette branche contient le mode en ligne : voir [EN-LIGNE.md](EN-LIGNE.md). Prévu ensuite : canards à débloquer par code secret.

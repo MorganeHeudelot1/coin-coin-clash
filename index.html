@@ -40,13 +40,15 @@ u{text-decoration:none;color:var(--tech)}
 #titre p{margin:10px 0 0;color:#fff;font:400 15px/1.5 "Space Mono",monospace}
 #menu{display:grid;gap:10px;width:min(420px,100%)}#menu .b{text-align:left}
 #menu div{display:flex;gap:10px}#menu div .b{flex:1;text-align:center}
+@media(max-height:760px){#pan{padding-block:18px;gap:18px}#menu{gap:8px}#menu .b{padding-block:7px}#titre h1{font-size:clamp(48px,9vh + 1vw,90px)}}
 @media(max-width:900px){#pan{width:100%;background:var(--grille),#013afbd9}#pan>i{display:none}}
 </style>
 <section class="ecran on" id="titre">
   <div id="pan"><i></i><i></i><i></i>
   <div><h1><span>Coin-Coin</span><span>Clash<u>_</u></span></h1><p>&lt;Le combat des canards du coding club/&gt;</p></div>
   <nav id="menu">
-    <button class="b fort" data-mode="solo">Combat<small>Toi contre l’ordinateur</small></button>
+    <button class="b fort" id="enLigne">Jouer en ligne<small>Contre d’autres joueurs</small></button>
+    <button class="b" data-mode="solo">Combat<small>Toi contre l’ordinateur</small></button>
     <button class="b" data-mode="equipe">2 contre 2<small>Avec un coéquipier ordinateur</small></button>
     <button class="b" data-mode="duo">Duel sur ce clavier<small>Deux joueurs, un seul PC</small></button>
     <div><button class="b" data-mode="libre">Entraînement</button><button class="b" id="ouvreTouches">Touches</button></div>
@@ -122,9 +124,9 @@ kbd{font:700 14px "Space Mono",monospace}
 <div id="aide"></div>
 <div id="hud"></div>
 <div id="annonce" class="gros" aria-live="assertive"></div>
-<div id="outils"><button class="b" id="son" aria-pressed="true">Son : oui</button><button class="b" id="pauseB" hidden>Pause</button></div>
-<section class="ecran" id="resultat"><div class="panneau"><h2 id="resT"></h2><div id="scores"></div><div class="rang"><button class="b fort" id="rejouer">Revanche</button><button class="b" id="changer">Changer de canard</button><button class="b" id="menuR">Menu</button></div></div></section>
-<section class="ecran voile" id="pause"><div class="panneau"><h2>Pause</h2><div class="rang"><button class="b fort" id="reprendre">Reprendre</button><button class="b" id="touchesP">Touches</button><button class="b" id="changerP">Changer de canard</button><button class="b" id="menuP">Menu</button></div></div></section>
+<div id="outils"><button class="b" id="puce" hidden></button><button class="b" id="son" aria-pressed="true">Son : oui</button><button class="b" id="pauseB" hidden>Pause</button></div>
+<section class="ecran" id="resultat"><div class="panneau"><h2 id="resT"></h2><div id="scores"></div><p id="resC" hidden></p><div class="rang"><button class="b fort" id="rejouer">Revanche</button><button class="b" id="changer">Changer de canard</button><button class="b" id="menuR">Menu</button></div></div></section>
+<section class="ecran voile" id="pause"><div class="panneau"><h2 id="pauseT">Pause</h2><div class="rang"><button class="b fort" id="reprendre">Reprendre</button><button class="b" id="touchesP">Touches</button><button class="b" id="changerP">Changer de canard</button><button class="b" id="menuP">Menu</button></div></div></section>
 <section class="ecran voile" id="touches"><div class="panneau"><h2>Touches</h2>
 <div style="overflow-x:auto"><table id="tt"><thead><tr><th></th><th>Seul</th><th>Duel : joueur 1</th><th>Duel : joueur 2</th></tr></thead><tbody>
 <tr><td>Bouger, viser</td><td><kbd>Z Q S D</kbd> ou flèches</td><td><kbd>Z Q S D</kbd></td><td>Flèches</td></tr>
@@ -135,10 +137,42 @@ kbd{font:700 14px "Space Mono",monospace}
 <tr><td>Bouclier, esquive</td><td><kbd>Maj</kbd>, <kbd>I</kbd> ou <kbd>V</kbd></td><td><kbd>R</kbd></td><td><kbd>O</kbd></td></tr></tbody></table></div>
 <p>Chaque attaque change selon la direction tenue. Spécial + haut sert à revenir dans l’arène. Bas traverse les plateformes et accélère la chute. Bouclier + direction fait une roulade.</p>
 <div class="rang"><button class="b fort" id="fermeTouches">Compris</button></div></div></section>
+<style>
+.champ{display:block;margin-bottom:12px;font-weight:600;font-size:15px}
+.champ input{display:block;width:100%;margin-top:4px;padding:10px 12px;min-height:48px;font:500 17px "IBM Plex Sans","Segoe UI",sans-serif;border:2px solid var(--bleu);background:#fff;color:var(--encre);border-radius:0;user-select:text}
+.champ input:focus-visible{outline:3px solid var(--tech)}
+.champ small{display:block;font-weight:400;font-size:14px;margin-top:4px}
+.mdp{display:flex;gap:8px;align-items:stretch;margin-top:4px}.mdp input{margin:0;flex:1}.mdp .b{background:var(--bleu);color:#fff;padding:0 14px}
+.panneau.petit{width:min(480px,100%)}.erreur{color:#b3261e;font-weight:600;min-height:1.5em;margin:4px 0}
+.lien{background:none;color:var(--bleu);text-decoration:underline;padding:8px 0;min-height:44px;font-weight:600}.liens{display:flex;gap:4px 20px;flex-wrap:wrap;margin-top:8px}
+.note{font-size:14px;background:#dfe6fb;padding:10px 12px;margin:0 0 14px}
+#codeS{font:700 clamp(22px,4.6vw,34px)/1.3 "Space Mono",monospace;background:var(--bleu);color:#fff;padding:14px;text-align:center;user-select:text;margin:12px 0}
+.coche{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}.coche input{width:22px;height:22px;accent-color:var(--bleu)}
+button:disabled{opacity:.45;cursor:default}
+#pStats div{display:flex;justify-content:space-between;border-bottom:1px solid #b9c4ea;padding:7px 0}#pStats b{font:400 22px/1.2 Anton,Impact,sans-serif;color:var(--bleu)}
+.pix{display:flex;gap:8px;margin:18px 0}.pix i{width:26px;height:26px;background:var(--bleu);animation:pix 1.2s infinite}.pix i:nth-child(2){animation-delay:.15s;background:var(--tech)}.pix i:nth-child(3){animation-delay:.3s;background:var(--tog)}.pix i:nth-child(4){animation-delay:.45s;background:var(--tom)}@keyframes pix{0%,60%,100%{transform:none}30%{transform:translateY(-12px)}}
+[hidden]{display:none!important}
+</style>
+<section class="ecran voile" id="compte"><form class="panneau petit" id="cForm"><h2 id="cTitre">Créer un compte</h2>
+<p class="note" id="cInfo">Un pseudo et un mot de passe suffisent : aucun e-mail, aucun nom. Une fois créé, ton pseudo est à toi.</p>
+<label class="champ">Pseudo<input id="cPseudo" name="username" autocomplete="username" maxlength="14" required spellcheck="false" autocapitalize="off"><small id="cAideP">3 à 14 caractères. N’utilise pas ton vrai nom.</small></label>
+<label class="champ" id="cCodeL">Code de secours<input id="cCode" autocomplete="off" maxlength="20" spellcheck="false" placeholder="XXXX-XXXX-XXXX"></label>
+<label class="champ" for="cMdp"><span id="cMdpT">Mot de passe</span><span class="mdp"><input id="cMdp" name="password" type="password" maxlength="100" required><button type="button" class="b" id="cVoir">Voir</button></span><small id="cAide">8 caractères minimum. Pas celui d’un autre site.</small></label>
+<p class="erreur" id="cErreur" role="alert"></p>
+<div class="rang" style="margin-top:4px"><button class="b fort" id="cGo">Créer mon compte</button><button type="button" class="b" id="cRetour">Retour</button></div>
+<div class="liens"><button type="button" class="lien" data-vue="entrer">J’ai déjà un compte</button><button type="button" class="lien" data-vue="creer">Créer un compte</button><button type="button" class="lien" data-vue="secours">Mot de passe oublié</button></div></form></section>
+<section class="ecran voile" id="code"><div class="panneau petit"><h2>Ton code de secours</h2><p>Note-le ou prends-le en photo. C’est le <b>seul moyen</b> de récupérer ton compte si tu oublies ton mot de passe, et il ne sera plus affiché.</p><div id="codeS"></div>
+<label class="coche"><input type="checkbox" id="codeOk">J’ai noté mon code</label><div class="rang"><button class="b fort" id="codeSuite" disabled>Continuer</button><button class="b" id="codeCopie">Copier</button></div></div></section>
+<section class="ecran voile" id="profil"><div class="panneau petit"><h2 id="pNom"></h2><div id="pStats"></div><div class="rang"><button class="b fort" id="pJouer">Jouer en ligne</button><button class="b" id="pSortir">Se déconnecter</button><button class="b" id="pRetour">Retour</button></div>
+<div class="liens"><button class="lien" id="pOuvreSuppr">Supprimer mon compte</button></div>
+<form id="pSuppr" hidden><p>Ton pseudo, tes scores et tes canards seront effacés pour toujours.</p><label class="champ">Confirme avec ton mot de passe<input id="pMdp" type="password" autocomplete="current-password" maxlength="100" required></label><button class="b" style="background:#b3261e;color:#fff">Supprimer définitivement</button></form><p class="erreur" id="pErreur" role="alert"></p></div></section>
+<section class="ecran voile" id="attente"><div class="panneau petit"><h2>On cherche un combat</h2><div class="pix"><i></i><i></i><i></i><i></i></div><p class="gros" style="font-size:30px;color:var(--bleu);margin:0" id="aTexte" role="status"></p><p id="aNb"></p><div class="rang"><button class="b" id="aAnnule">Annuler</button></div></div></section>
 <div id="bulle" role="status"></div>
 <script src="combat.js"></script>
 <script src="rendu.js"></script>
 <script src="modeles.js"></script>
+<script src="config.js"></script>
+<script src="enligne.js"></script>
 <script src="canards.js"></script>
 <script src="jeu.js"></script>
 </body>
