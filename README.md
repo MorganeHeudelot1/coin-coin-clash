@@ -2,7 +2,7 @@
 
 Le jeu de combat des canards du coding club : éjecte ton adversaire de l'arène !
 
-## ▶ [Jouer maintenant](https://morganeheudelot1.github.io/coin-coin-clash/)
+## ▶ [Jouer maintenant](https://coin-coin-clash.canards-club.workers.dev)
 
 Rien à installer. Un compte (pseudo et mot de passe, sans e-mail) est demandé seulement pour jouer en ligne. Il faut un **ordinateur avec un clavier** et un navigateur à jour (Chrome, Edge ou Firefox).
 
