@@ -4,7 +4,7 @@ import http from 'node:http'; import os from 'node:os'; import path from 'node:p
 import { Serveur } from './coeur.mjs';
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), PORT = +process.env.PORT || 8080, BASE = process.env.BASE || path.join(RACINE, 'serveur', 'donnees.db'), RETARD = +process.env.RETARD || 0;
 const db = new DatabaseSync(BASE), pret = new Map(), serveur = new Serveur({ sql: (q, ...v) => { let p = pret.get(q); if (!p) pret.set(q, p = db.prepare(q)); return p.all(...v); } });
-const PUBLIC = { '/': 'index.html' }; for (const f of ['index.html', 'combat.js', 'rendu.js', 'canards.js', 'modeles.js', 'config.js', 'progression.js', 'enligne.js', 'jeu.js', 'polices/anton.woff2', 'polices/ibm-plex-sans.woff2', 'polices/space-mono.woff2', 'polices/space-mono-gras.woff2']) PUBLIC['/' + f] = f;
+const PUBLIC = { '/': 'index.html' }; for (const f of ['index.html', 'combat.js', 'rendu.js', 'canards.js', 'modeles.js', 'config.js', 'progression.js', 'identite.js', 'enligne.js', 'jeu.js', 'polices/anton.woff2', 'polices/ibm-plex-sans.woff2', 'polices/space-mono.woff2', 'polices/space-mono-gras.woff2']) PUBLIC['/' + f] = f;
 const ENTETES = Object.fromEntries((await readFile(path.join(RACINE, '_headers'), 'utf8')).split('\n').slice(1).map(l => l.trim().split(/: (.*)/)).filter(x => x[1] && !/^Strict/.test(x[0])));
 const h = http.createServer(async (q, r) => { const f = PUBLIC[q.url.split('?')[0]]; if (!f) { r.writeHead(404); return r.end(); } r.writeHead(200, { ...ENTETES, 'Content-Type': f.endsWith('.woff2') ? 'font/woff2' : (f.endsWith('.js') ? 'text/javascript' : 'text/html') + '; charset=utf-8', 'Cache-Control': 'no-cache' }); r.end(await readFile(path.join(RACINE, f))); });
 h.on('upgrade', (q, s) => {

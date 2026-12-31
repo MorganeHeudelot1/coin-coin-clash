@@ -101,14 +101,19 @@ async function ouvrir() {
 function brancher(j) {
   jeu = j; montrer(lireVu() ? 'entrer' : 'creer');
   document.querySelectorAll('[data-vue]').forEach(b => { b.onclick = () => { montrer(b.dataset.vue); $('cPseudo').focus(); }; });
-  $('cForm').onsubmit = async e => { e.preventDefault(); $('cErreur').textContent = ''; occupe(true); try { await connecter(); } catch (x) { occupe(false); $('cErreur').textContent = 'Le serveur ne répond pas. Réessaie dans un instant.'; return; } marquer(); dire({ t: vue, pseudo: $('cPseudo').value, mdp: $('cMdp').value, code: $('cCode').value }); $('cMdp').value = ''; };
+  $('cForm').onsubmit = async e => {
+    e.preventDefault(); $('cErreur').textContent = ''; const pseudo = $('cPseudo').value.trim(), secret = $('cMdp').value, v = vue, d = !IDENTITE.PSEUDO.test(pseudo) ? 'Le pseudo doit avoir 3 à 14 caractères : lettres, chiffres, - ou _.' : v !== 'entrer' && IDENTITE.defautMdp(secret, pseudo);
+    if (d) { $('cErreur').textContent = d; return; }
+    occupe(true); $('cGo').textContent = 'Un instant…'; const mdp = await IDENTITE.deriver(pseudo, secret); $('cGo').textContent = VUES[v][1]; if (jeu.ecran() !== 'compte') { occupe(false); return; }
+    try { await connecter(); } catch (x) { occupe(false); $('cErreur').textContent = 'Le serveur ne répond pas. Réessaie dans un instant.'; return; } marquer(); dire({ t: v, pseudo, mdp, code: $('cCode').value }); $('cMdp').value = '';
+  };
   $('cVoir').onclick = () => { const v = $('cMdp').type === 'password'; $('cMdp').type = v ? 'text' : 'password'; $('cVoir').textContent = v ? 'Cacher' : 'Voir'; };
   $('cRetour').onclick = $('pRetour').onclick = () => jeu.va('titre');
   $('codeOk').onchange = e => { $('codeSuite').disabled = !e.target.checked; }; $('codeSuite').onclick = () => { $('codeS').textContent = ''; choisir(); };
   $('codeCopie').onclick = () => navigator.clipboard.writeText($('codeS').textContent).then(() => jeu.bulle('Code copié.'), () => jeu.bulle('Copie impossible : recopie-le à la main.'));
   $('puce').onclick = () => { $('pErreur').textContent = ''; $('pMdp').value = ''; $('pSuppr').hidden = true; jeu.va('profil'); };
   $('pJouer').onclick = choisir; $('pSortir').onclick = () => dire({ t: 'sortir' }); $('pOuvreSuppr').onclick = () => { $('pSuppr').hidden = false; $('pMdp').focus(); };
-  $('pSuppr').onsubmit = e => { e.preventDefault(); dire({ t: 'supprimer', mdp: $('pMdp').value }); $('pMdp').value = ''; };
+  $('pSuppr').onsubmit = async e => { e.preventDefault(); const m = $('pMdp').value; $('pMdp').value = ''; $('pErreur').textContent = 'Un instant…'; dire({ t: 'supprimer', mdp: await IDENTITE.deriver(compte.pseudo, m) }); };
   $('aAnnule').onclick = () => dire({ t: 'annuler' });
 }
 const lireVu = () => { try { return localStorage.getItem('ccc-compte') === 'oui'; } catch (e) { return false; } }, marquer = () => { try { localStorage.setItem('ccc-compte', 'oui'); } catch (e) { /* rien */ } };
