@@ -8,7 +8,7 @@ Rien à installer. Un compte (pseudo et mot de passe, sans e-mail) est demandé 
 
 ## Comment jouer
 
-1. Clique sur **Jouer en ligne**, ou sur **Combat** contre l'ordinateur.
+1. Clique sur **Jouer en ligne** (adversaire au hasard, ou partie privée avec un code), ou sur **Combat** contre l'ordinateur.
 2. Choisis ton canard et sa couleur.
 3. Lance le combat.
 

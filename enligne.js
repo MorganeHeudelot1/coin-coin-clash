@@ -17,7 +17,7 @@ function connecter() {
     const fin = setTimeout(() => p.close(), 8000);
     p.onopen = () => { clearTimeout(fin); prise = p; attente = null; ok(); };
     p.onmessage = e => { if (p === prise) recevoir(JSON.parse(e.data)); };
-    p.onclose = () => { clearTimeout(fin); if (attente && prise !== p) { attente = null; return non(new Error('fermé')); } if (prise === p) { prise = null; const jouait = combat; combat = null; const c = compte; compte = null; peindre(); if (jouait || ['attente', 'profil'].includes(jeu.ecran()) || (c && jeu.mode() === 'ligne')) { jeu.va('titre'); jeu.bulle('Connexion au serveur perdue.'); } } };
+    p.onclose = () => { clearTimeout(fin); if (attente && prise !== p) { attente = null; return non(new Error('fermé')); } if (prise === p) { prise = null; const jouait = combat || salon; combat = null; salon = null; const c = compte; compte = null; peindre(); if (jouait || ['attente', 'profil', 'prive', 'salon'].includes(jeu.ecran()) || (c && jeu.mode() === 'ligne')) { jeu.va('titre'); jeu.bulle('Connexion au serveur perdue.'); } } };
   });
 }
 setInterval(() => dire({ t: 'ping' }), 40000);
@@ -28,9 +28,10 @@ function recevoir(o) {
   if (o.t === 'compte' && o.version !== COMBAT.VERSION) { jeu.va('titre'); jeu.bulle('Une nouvelle version du jeu est sortie. Recharge la page pour jouer en ligne.'); if (o.secours) { garder(o.jeton); $('codeS').textContent = o.secours; jeu.va('code'); } return; }
   if (o.t === 'compte') { compte = o; garder(o.jeton); peindre(); if (o.secours) { $('codeS').textContent = o.secours; $('codeOk').checked = false; $('codeSuite').disabled = true; jeu.va('code'); } else choisir(); }
   else if (o.t === 'perime') { garder(null); ouvrirCompte(); }
-  else if (o.t === 'refus') { const e = jeu.ecran(); if (e === 'compte') { $('cErreur').textContent = o.msg; $('cPseudo').focus(); } else if (e === 'profil') $('pErreur').textContent = o.msg; else { if (e === 'attente') jeu.va('choix'); jeu.bulle(o.msg); } }
-  else if (o.t === 'remplace') { garder(null); compte = null; combat = null; const p = prise; prise = null; p.close(); peindre(); jeu.va('titre'); jeu.bulle('Ce compte vient de se connecter ailleurs.'); }
-  else if (o.t === 'sorti') { compte = null; garder(null); peindre(); jeu.va('titre'); jeu.bulle(o.supprime ? 'Ton compte est supprimé.' : 'Tu es déconnecté.'); }
+  else if (o.t === 'salon') { const avant = salon; salon = o; peindreSalon(avant); if (['prive', 'choix'].includes(jeu.ecran()) && !avant) { invite = null; if (location.hash) history.replaceState(null, '', location.pathname + location.search); jeu.va('salon'); } }
+  else if (o.t === 'refus') { const e = jeu.ecran(); if (e === 'prive') $('vErreur').textContent = o.msg; else if (o.sur === 'salonRejoindre') { invite = null; jeu.va('prive'); $('vErreur').textContent = o.msg; } else if (e === 'compte') { $('cErreur').textContent = o.msg; $('cPseudo').focus(); } else if (e === 'profil') $('pErreur').textContent = o.msg; else { if (e === 'attente') jeu.va('choix'); jeu.bulle(o.msg); } }
+  else if (o.t === 'remplace') { garder(null); compte = null; combat = null; salon = null; const p = prise; prise = null; p.close(); peindre(); jeu.va('titre'); jeu.bulle('Ce compte vient de se connecter ailleurs.'); }
+  else if (o.t === 'sorti') { compte = null; salon = null; garder(null); peindre(); jeu.va('titre'); jeu.bulle(o.supprime ? 'Ton compte est supprimé.' : 'Tu es déconnecté.'); }
   else if (o.t === 'file') { $('aTexte').textContent = `${o.attente} joueur${o.attente > 1 ? 's' : ''} sur ${o.besoin}`; $('aNb').textContent = o.enLigne > 1 ? `${o.enLigne} joueurs connectés en ce moment` : 'Tu es la première personne connectée. Invite quelqu’un !'; }
   else if (o.t === 'annule') jeu.va('choix');
   else if (o.t === 'match') { combat = new Combat(o); jeu.lancer(o, combat); }
@@ -70,6 +71,21 @@ class Combat {
 }
 
 // ---------- Écrans
+// ---------- Partie privée
+let salon = null, invite = null;
+const lireInvite = () => { const m = /^#([A-Za-z2-9]{5})$/.exec(location.hash); invite = m ? m[1].toUpperCase() : null; $('enLigne').firstChild.textContent = invite ? 'Rejoindre la partie ' + invite : 'Jouer en ligne'; };
+const partageable = () => /^https:/.test(location.protocol);
+function peindreSalon(avant) {
+  const o = salon, m = o.joueurs[o.moi], duo = o.besoin === 2, z = $('sJ'), el = (t, k, x) => { const e = document.createElement(t); if (k) e.className = k; if (x !== undefined) e.textContent = x; return e; };
+  $('sCode').textContent = o.code; $('sInfo').textContent = (duo ? '1 contre 1' : '2 contre 2') + ' · ' + (o.arene ? COMBAT.ARENES[o.arene].nom : 'arène au hasard'); $('sLien').hidden = !partageable(); z.textContent = ''; z.className = duo ? '' : 'eq';
+  const ligne = j => { const d = el('div', 'sj' + (j ? '' : ' vide')); if (!j) { d.append(el('span', '', 'En attente d’un joueur…')); return d; } const t = el('span'); t.append(el('b', '', j.pseudo + (j === m ? ' (toi)' : '')), el('small', '', `Nv ${j.niveau} · ${COMBAT.FICHES[j.canard].nom}`)); d.append(jeu.portrait(j.canard, j.couleur), t, el('i', j.pret ? 'ok' : '', j.occupe ? 'En combat' : j.pret ? 'Prêt' : 'Pas prêt')); return d; };
+  for (const e of [0, 1]) { const c = el('div'), L = o.joueurs.filter(j => j.eq === e); if (!duo) c.append(el('h3', '', 'Équipe ' + (e + 1))); for (let i = 0; i < Math.max(o.besoin / 2, L.length); i++) c.append(ligne(L[i])); z.append(c); }
+  const E = o.joueurs.filter(j => j.eq === 0).length, plein = o.joueurs.length === o.besoin;
+  $('sEquipe').hidden = duo; $('sPret').textContent = m.pret ? 'Attendre encore' : 'Je suis prêt'; $('sPret').hidden = duo && m.pret; $('sPret').classList.toggle('fort', !m.pret);
+  $('sAide').textContent = !plein ? 'Donne ce code à ' + (duo ? 'ton ami' : 'tes amis') + '. Il se tape dans « Jouer en ligne », puis « Partie privée ».' : E !== o.besoin / 2 ? 'Il faut deux joueurs par équipe.' : 'Le combat démarre dès que tout le monde est prêt.';
+  if (avant && jeu.ecran() === 'resultat') for (const j of o.joueurs) { const a = avant.joueurs.find(x => x.pseudo === j.pseudo); if (j !== m && j.pret && a && !a.pret) jeu.bulle(j.pseudo + ' veut une revanche !'); }
+  if (avant) for (const a of avant.joueurs) if (!o.joueurs.some(j => j.pseudo === a.pseudo) && ['salon', 'resultat'].includes(jeu.ecran())) jeu.bulle(a.pseudo + ' est parti.');
+}
 let vue = 'creer';
 const VUES = { creer: ['Créer un compte', 'Créer mon compte'], entrer: ['Se connecter', 'Me connecter'], secours: ['Mot de passe oublié', 'Changer mon mot de passe'] };
 function montrer(v) {
@@ -99,7 +115,14 @@ async function ouvrir() {
   jeu.bulle(''); const j = lireJeton(); if (j) dire({ t: 'jeton', jeton: j }); else ouvrirCompte();
 }
 function brancher(j) {
-  jeu = j; montrer(lireVu() ? 'entrer' : 'creer');
+  jeu = j; lireInvite(); addEventListener('hashchange', lireInvite);
+  $('vCreer').onclick = () => { $('vErreur').textContent = ''; const c = jeu.canard(); dire({ t: 'salonCreer', format: jeu.format(), arene: $('vArene').value, ...c }); };
+  $('vForm').onsubmit = e => { e.preventDefault(); $('vErreur').textContent = ''; rejoindre($('vCode').value); }; $('vRetour').onclick = () => jeu.va('choix');
+  $('sPret').onclick = () => dire({ t: 'salonPret', pret: !salon.joueurs[salon.moi].pret }); $('sEquipe').onclick = () => dire({ t: 'salonEquipe' });
+  $('sCanard').onclick = () => { dire({ t: 'salonPret', pret: false }); jeu.va('choix'); }; $('sQuitter').onclick = () => { quitterSalon(); jeu.va('choix'); };
+  const copier = (t, m) => navigator.clipboard.writeText(t).then(() => jeu.bulle(m), () => jeu.bulle('Copie impossible : recopie le code à la main.'));
+  $('sCopie').onclick = () => copier(salon.code, 'Code copié.'); $('sLien').onclick = () => copier(location.origin + location.pathname + '#' + salon.code, 'Lien copié : envoie-le à ton ami.');
+  montrer(lireVu() ? 'entrer' : 'creer');
   document.querySelectorAll('[data-vue]').forEach(b => { b.onclick = () => { montrer(b.dataset.vue); $('cPseudo').focus(); }; });
   $('cForm').onsubmit = async e => {
     e.preventDefault(); $('cErreur').textContent = ''; const pseudo = $('cPseudo').value.trim(), secret = $('cMdp').value, v = vue, d = !IDENTITE.PSEUDO.test(pseudo) ? 'Le pseudo doit avoir 3 à 14 caractères : lettres, chiffres, - ou _.' : v !== 'entrer' && IDENTITE.defautMdp(secret, pseudo);
@@ -116,6 +139,9 @@ function brancher(j) {
   $('pSuppr').onsubmit = async e => { e.preventDefault(); const m = $('pMdp').value; $('pMdp').value = ''; $('pErreur').textContent = 'Un instant…'; dire({ t: 'supprimer', mdp: await IDENTITE.deriver(compte.pseudo, m) }); };
   $('aAnnule').onclick = () => dire({ t: 'annuler' });
 }
+const rejoindre = code => dire({ t: 'salonRejoindre', code, ...jeu.canard() });
+const quitterSalon = () => { if (salon) dire({ t: 'salonQuitter' }); salon = null; };
 const lireVu = () => { try { return localStorage.getItem('ccc-compte') === 'oui'; } catch (e) { return false; } }, marquer = () => { try { localStorage.setItem('ccc-compte', 'oui'); } catch (e) { /* rien */ } };
-return { brancher, ouvrir, jauge, chercher: (format, canard, couleur) => { $('aTexte').textContent = 'Recherche…'; $('aNb').textContent = ''; jeu.va('attente'); dire({ t: 'chercher', format, canard, couleur }); }, quitter: () => { dire({ t: 'quitter' }); combat = null; }, combat: () => combat, compte: () => compte };
+return { salon: () => salon, invite: () => invite, rejoindre, quitterSalon, revanche: () => { dire({ t: 'salonPret', pret: true }); jeu.va('salon'); }, valider: c => { dire({ t: 'salonCanard', ...c }); jeu.va('salon'); },
+  ouvrirPrive: () => { $('vErreur').textContent = ''; $('vCode').value = ''; $('vFormat').textContent = jeu.format() === '1v1' ? '1 contre 1' : '2 contre 2'; jeu.va('prive'); }, brancher, ouvrir, jauge, chercher: (format, canard, couleur) => { $('aTexte').textContent = 'Recherche…'; $('aNb').textContent = ''; jeu.va('attente'); dire({ t: 'chercher', format, canard, couleur }); }, quitter: () => { dire({ t: 'quitter' }); combat = null; salon = null; }, combat: () => combat, compte: () => compte };
 })();

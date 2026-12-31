@@ -119,7 +119,7 @@ u{text-decoration:none;color:var(--tech)}
 #outils .b{padding:4px 14px;font-size:15px;min-height:44px}
 #aide{position:fixed;top:14px;left:14px;background:var(--drift);padding:8px 14px;font-size:14px;max-width:min(620px,60vw);display:none}
 #aide.on{display:flex;flex-wrap:wrap;gap:4px 16px}#aide kbd{background:var(--bleu);color:#fff;padding:1px 7px;margin-right:4px}
-#bulle{position:fixed;left:50%;bottom:110px;transform:translate(-50%,16px);background:var(--encre);color:#fff;padding:12px 20px;font:400 15px/1.5 "Space Mono",monospace;opacity:0;transition:.2s;pointer-events:none;text-align:center;max-width:90vw;z-index:9}
+#bulle{position:fixed;left:50%;top:78px;transform:translate(-50%,-16px);background:var(--encre);color:#fff;padding:12px 20px;font:400 15px/1.5 "Space Mono",monospace;opacity:0;transition:.2s;pointer-events:none;text-align:center;max-width:90vw;z-index:9}
 #bulle.on{opacity:1;transform:translate(-50%,0)}
 .voile{align-items:center;justify-content:center;background:#050b2ecc;padding:16px;z-index:5}
 .panneau{background:var(--drift);padding:clamp(18px,3vw,34px);width:min(760px,100%);max-height:100%;overflow:auto}
@@ -177,15 +177,32 @@ button:disabled{opacity:.45;cursor:default}
 <div class="liens"><button class="lien" id="pOuvreSuppr">Supprimer mon compte</button></div>
 <form id="pSuppr" hidden><p>Ton pseudo, ton niveau, tes scores et tes canards seront effacés du jeu. Tu ne pourras pas les récupérer.</p><label class="champ">Confirme avec ton mot de passe<input id="pMdp" type="password" autocomplete="current-password" maxlength="100" required></label><button class="b" style="background:#b3261e;color:#fff">Supprimer définitivement</button></form><p class="erreur" id="pErreur" role="alert"></p></div></section>
 <section class="ecran voile" id="attente"><div class="panneau petit"><h2>On cherche un combat</h2><div class="pix"><i></i><i></i><i></i><i></i></div><p class="gros" style="font-size:30px;color:var(--bleu);margin:0" id="aTexte" role="status"></p><p id="aNb"></p><div class="rang"><button class="b" id="aAnnule">Annuler</button></div></div></section>
+<style>
+#prive h3,#salon h3{font-size:22px;color:var(--bleu);margin:0 0 8px}#vForm,#vNouv{padding-top:16px;margin-top:16px;border-top:1px solid #b9c4ea}#vNouv{border:0;margin:0;padding:0}
+.ligne{display:flex;gap:10px;align-items:stretch;flex-wrap:wrap}.ligne .regl{background:#fff;box-shadow:inset 0 0 0 1px #b9c4ea}.ligne .b:not(.fort){background:var(--bleu);color:#fff}
+#vCode{flex:1 1 150px;min-height:52px;border:2px solid var(--bleu);background:#fff;color:var(--encre);border-radius:0;padding:0 14px;font:700 24px "Space Mono",monospace;letter-spacing:.16em;text-transform:uppercase;user-select:text}#vCode::placeholder{color:#8a93ad;opacity:1}#vCode:focus-visible{outline:3px solid var(--tech)}
+#salon .panneau{width:min(720px,100%)}#salon h2{margin-bottom:4px}#sHaut{display:flex;gap:14px;align-items:stretch;flex-wrap:wrap;margin:14px 0}
+#sCode{flex:1 1 220px;background:var(--bleu);color:#fff;font:700 clamp(36px,7vw,58px)/1.35 "Space Mono",monospace;letter-spacing:.12em;text-align:center;user-select:text}#sHaut>div{display:grid;gap:8px}#sHaut .b{background:var(--bleu);color:#fff;min-height:44px;padding:6px 16px}
+#sJ{display:grid;gap:8px}#sJ>div{display:grid;gap:8px;align-content:start}#sJ.eq{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}@media(max-width:560px){#sJ.eq{grid-template-columns:minmax(0,1fr)}}
+.sj{display:flex;align-items:center;gap:10px;background:#fff;padding:6px 12px;min-height:62px}.sj.vide{background:none;box-shadow:inset 0 0 0 2px #b9c4ea;color:#4c5570}.sj canvas{width:56px;height:48px;flex:none}.sj span{flex:1}.sj b,.sj small{display:block;font-size:16px;line-height:1.3}.sj small{font-size:14px}
+.sj i{font:700 13px/1 "Space Mono",monospace;background:#dfe3ee;padding:7px 8px}.sj i.ok{background:var(--tech)}
+</style>
+<section class="ecran voile" id="prive"><div class="panneau petit"><h2>Partie privée</h2>
+<div id="vNouv"><h3>Inviter</h3><p>Crée une partie en <b id="vFormat">1 contre 1</b> et donne le code à ton ami.</p><div class="ligne"><label class="regl">Arène<select id="vArene"><option value="hasard">Au hasard</option><option value="table">Table du coding club</option><option value="serveurs">Salle des serveurs</option><option value="toit">Toit du campus</option></select></label><button class="b fort" id="vCreer">Créer la partie</button></div></div>
+<form id="vForm"><h3>Rejoindre</h3><div class="ligne"><input id="vCode" aria-label="Code de la partie" placeholder="CODE" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" required><button class="b">Rejoindre</button></div></form>
+<p class="erreur" id="vErreur" role="alert"></p><div class="rang" style="margin-top:0"><button class="b" id="vRetour">Retour</button></div></div></section>
+<section class="ecran voile" id="salon"><div class="panneau"><h2>Partie privée</h2><p id="sInfo" style="margin:0"></p>
+<div id="sHaut"><div id="sCode" aria-label="Code de la partie"></div><div><button class="b" id="sCopie">Copier le code</button><button class="b" id="sLien">Copier le lien</button></div></div>
+<div id="sJ"></div><p id="sAide" role="status"></p><div class="rang" style="margin-top:0"><button class="b fort" id="sPret">Je suis prêt</button><button class="b" id="sEquipe">Changer d’équipe</button><button class="b" id="sCanard">Changer de canard</button><button class="b" id="sQuitter">Quitter</button></div><p style="font-size:14px;margin:14px 0 0">Entre amis, les points comptent pour moitié.</p></div></section>
 <div id="bulle" role="status"></div>
-<script src="combat.js?v=4"></script>
-<script src="rendu.js?v=4"></script>
-<script src="modeles.js?v=4"></script>
-<script src="config.js?v=4"></script>
-<script src="identite.js?v=4"></script>
-<script src="progression.js?v=4"></script>
-<script src="enligne.js?v=4"></script>
-<script src="canards.js?v=4"></script>
-<script src="jeu.js?v=4"></script>
+<script src="combat.js?v=5"></script>
+<script src="rendu.js?v=5"></script>
+<script src="modeles.js?v=5"></script>
+<script src="config.js?v=5"></script>
+<script src="identite.js?v=5"></script>
+<script src="progression.js?v=5"></script>
+<script src="enligne.js?v=5"></script>
+<script src="canards.js?v=5"></script>
+<script src="jeu.js?v=5"></script>
 </body>
 </html>
