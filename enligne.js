@@ -40,7 +40,7 @@ function recevoir(o) {
 // ---------- Un combat vu depuis ce PC
 class Combat {
   constructor(o) {
-    this.moi = o.moi; this.sim = COMBAT.creer({ joueurs: o.joueurs.map(j => ({ type: j.type, equipe: j.equipe })), graine: o.graine, vies: o.vies, compte: o.compte });
+    this.moi = o.moi; this.sim = COMBAT.creer({ joueurs: o.joueurs.map(j => ({ type: j.type, equipe: j.equipe })), graine: o.graine, arene: o.arene, vies: o.vies, compte: o.compte });
     this.touches = new Map(); this.aEnvoyer = []; this.debut = 0; this.vitesse = 1.12; this.vus = []; this.bruits = []; this.ecarts = this.sim.f.map(() => [0, 0]); this.photoN = 0; this.marges = []; this.repos = 0;
   }
   // un tour de jeu local ; renvoie les effets à montrer
@@ -80,8 +80,16 @@ const occupe = o => { $('cGo').disabled = o; };
 function ouvrirCompte() { montrer(vue === 'secours' ? 'entrer' : vue); $('cMdp').value = ''; jeu.va('compte'); $('cPseudo').focus(); }
 function choisir() { jeu.choisirEnLigne(compte); }
 function peindre() {
-  $('puce').hidden = !compte; if (!compte) { $('puce').textContent = ''; return; } $('puce').textContent = compte.pseudo; $('pNom').textContent = compte.pseudo;
+  $('puce').hidden = !compte; if (!compte) { $('puce').textContent = ''; return; } $('puce').textContent = compte.pseudo + ' · Nv ' + compte.niveau; $('pNom').textContent = compte.pseudo; jauge($('pN'));
   $('pStats').innerHTML = ''; for (const [l, v] of [['Victoires', compte.victoires], ['Combats', compte.combats], ['Éjections', compte.ejections], ['Canards', compte.canards.length + ' sur 24']]) { const d = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = l; b.textContent = v; d.append(a, b); $('pStats').append(d); }
+}
+// niveau, titre et barre de progression ; gain = points du dernier combat
+function jauge(z, gain) {
+  const c = compte, avant = gain ? PROGRESSION.niveau(c.xp - gain) : c, monte = gain && c.niveau > avant.niveau, el = (t, k, x) => { const e = document.createElement(t); e.className = k; if (x !== undefined) e.textContent = x; return e; };
+  z.textContent = ''; const n = el('b', 'nv', c.niveau), d = el('div', 'nvd'), l = el('div', 'nvl'), b = el('div', 'nvb'), i = el('i', '');
+  l.append(el('strong', '', monte ? 'Niveau supérieur !' : c.titre), el('span', '', gain === undefined ? `${c.dans} / ${c.besoin} points` : gain ? `+${gain} points` : 'Combat trop court : 0 point')); b.append(i);
+  i.style.width = (monte ? 0 : avant.dans / avant.besoin * 100) + '%'; setTimeout(() => { i.style.width = c.dans / c.besoin * 100 + '%'; }, 350);
+  d.append(l, b, el('small', '', c.suite ? `Prochain titre au niveau ${c.suite.niveau} : ${c.suite.titre}` : 'Tu as le plus haut titre !')); z.append(n, d); z.classList.toggle('monte', !!monte);
 }
 async function ouvrir() {
   if (compte && prise) return choisir();
@@ -103,5 +111,5 @@ function brancher(j) {
   $('aAnnule').onclick = () => dire({ t: 'annuler' });
 }
 const lireVu = () => { try { return localStorage.getItem('ccc-compte') === 'oui'; } catch (e) { return false; } }, marquer = () => { try { localStorage.setItem('ccc-compte', 'oui'); } catch (e) { /* rien */ } };
-return { brancher, ouvrir, chercher: (format, canard) => { $('aTexte').textContent = 'Recherche…'; $('aNb').textContent = ''; jeu.va('attente'); dire({ t: 'chercher', format, canard }); }, quitter: () => { dire({ t: 'quitter' }); combat = null; }, combat: () => combat, compte: () => compte };
+return { brancher, ouvrir, jauge, chercher: (format, canard, couleur) => { $('aTexte').textContent = 'Recherche…'; $('aNb').textContent = ''; jeu.va('attente'); dire({ t: 'chercher', format, canard, couleur }); }, quitter: () => { dire({ t: 'quitter' }); combat = null; }, combat: () => combat, compte: () => compte };
 })();

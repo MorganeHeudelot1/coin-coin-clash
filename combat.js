@@ -7,12 +7,21 @@
 // Touches, sous forme de bits
 const T = { G: 1, D: 2, H: 4, B: 8, SAUT: 16, ATT: 32, SPE: 64, SMASH: 128, BOUCLIER: 256 };
 
-const ARENE = {
-  sol: { x0: -9, x1: 9, y: 0, bas: -2.2 },
-  plateformes: [{ x0: -7.2, x1: -3.2, y: 2.7 }, { x0: 3.2, x1: 7.2, y: 2.7 }, { x0: -2, x1: 2, y: 5.3 }],
-  mort: { x: 19, haut: 16, bas: -9 },
-  departs: [[-5, 0], [5, 0], [-2, 0], [2, 0]],
+/* ARÈNES. bouge : plateforme mobile (ax, ay amplitude, per durée en images, ph décalage) */
+const ARENES = {
+  table: { nom: 'La table du coding club', sol: { x0: -9, x1: 9, y: 0, bas: -2.2 }, mort: { x: 19, haut: 16, bas: -9 }, departs: [[-5, 0], [5, 0], [-2, 0], [2, 0]],
+    plateformes: [{ x0: -7.2, x1: -3.2, y: 2.7 }, { x0: 3.2, x1: 7.2, y: 2.7 }, { x0: -2, x1: 2, y: 5.3 }] },
+  serveurs: { nom: 'La salle des serveurs', sol: { x0: -6, x1: 6, y: 0, bas: -2.2 }, mort: { x: 18.5, haut: 16, bas: -9 }, departs: [[-4, 0], [4, 0], [-1.5, 0], [1.5, 0]],
+    plateformes: [{ x0: -11.2, x1: -7.6, y: 2, bouge: { ax: 0, ay: 2.2, per: 420, ph: 0 } }, { x0: 7.6, x1: 11.2, y: 2, bouge: { ax: 0, ay: 2.2, per: 420, ph: Math.PI } }, { x0: -1.7, x1: 1.7, y: 4.4, bouge: { ax: 3.6, ay: 0, per: 600, ph: 0 } }] },
+  toit: { nom: 'Le toit du campus', sol: { x0: -12, x1: 12, y: 0, bas: -2.2 }, mort: { x: 22, haut: 17, bas: -9 }, departs: [[-7, 0], [7, 0], [-3, 0], [3, 0]],
+    plateformes: [{ x0: -10.5, x1: -7, y: 2.5 }, { x0: -5.4, x1: -1.6, y: 4.7 }, { x0: 1, x1: 4.6, y: 2.7 }, { x0: 6.6, x1: 10.4, y: 5.2 }] },
 };
+// L'arène à l'image n : les plateformes mobiles sont une simple fonction du temps, donc identiques partout
+function arene(s, n = s.n) {
+  const A = ARENES[s.arene]; if (!A.plateformes.some(p => p.bouge)) return A;
+  const en = (p, t) => { const k = Math.sin(t / p.bouge.per * Math.PI * 2 + p.bouge.ph); return [p.bouge.ax * k, p.bouge.ay * k]; };
+  return Object.assign({}, A, { plateformes: A.plateformes.map(p => { if (!p.bouge) return p; const [x, y] = en(p, n), [u, v] = en(p, n - 1); return { x0: p.x0 + x, x1: p.x1 + x, y: p.y + y, dx: x - u, avant: p.y + v }; }) });
+}
 
 /* Zone de frappe : f0-f1 images actives, x/y centre (x vers l'avant), r rayon,
    d dégâts, a angle, b recul de base, k croissance du recul */
@@ -37,7 +46,7 @@ const COUPS = {
 /* FICHES DES CANARDS. Ajouter une édition = ajouter une fiche ici + un modèle dans canards.js */
 const FICHES = {
   pixel: {
-    nom: 'Pixel', sous: 'Le canard d\u2019arcade', poids: 90, marche: .205, air: .15, saut: .365, saut2: .34, grav: .0152, chute: .235, sauts: 2, h: 1.8, force: 1.1, vite: .85,
+    nom: 'Pixel', couleurs: [['Bleu', '#2c86e0'], ['Menthe', '#14b886'], ['Violet', '#8a4fe8']], sous: 'Le canard d\u2019arcade', poids: 90, marche: .205, air: .15, saut: .365, saut2: .34, grav: .0152, chute: .235, sauts: 2, h: 1.8, force: 1.1, vite: .85,
     stats: [5, 2, 4], style: 'Rapide et insaisissable, mais s\u2019envole facilement',
     spe: {
       N: { nom: 'Tir de pixels', t: 28, pose: 'bec', tir: { f: 9, type: 'pixel', x: 1.1, y: 1, vx: .34, vy: 0, vie: 42, r: .32, d: 5, a: 45, b: 12, k: 30 } },
@@ -47,7 +56,7 @@ const FICHES = {
     },
   },
   kubik: {
-    nom: 'Kubik', sous: 'Le canard en cubes', poids: 108, marche: .145, air: .115, saut: .335, saut2: .31, grav: .0162, chute: .27, sauts: 2, h: 1.9, force: 1, vite: 1.16,
+    nom: 'Kubik', couleurs: [['Bleu', '#2c86e0'], ['Graphite', '#4a5162'], ['Rouge', '#d2364a']], sous: 'Le canard en cubes', poids: 108, marche: .145, air: .115, saut: .335, saut2: .31, grav: .0162, chute: .27, sauts: 2, h: 1.9, force: 1, vite: 1.16,
     stats: [2, 5, 3], style: 'Lent, mais chaque coup compte double',
     spe: {
       N: { nom: 'Lancer de bloc', t: 40, pose: 'lance', tir: { f: 15, type: 'bloc', x: .7, y: 1.7, vx: .21, vy: .2, g: .0125, vie: 110, r: .5, d: 10, a: 50, b: 26, k: 62 } },
@@ -57,7 +66,7 @@ const FICHES = {
     },
   },
   turbo: {
-    nom: 'Turbo Noël', sous: 'Le canard du Christmas Camp', poids: 100, marche: .17, air: .135, saut: .35, saut2: .33, grav: .0148, chute: .24, sauts: 2, h: 1.9, force: 1, vite: 1,
+    nom: 'Turbo Noël', couleurs: [['Bleu', '#0a4fe0'], ['Or', '#d99a1c'], ['Vert', '#0c9a5b']], sous: 'Le canard du Christmas Camp', poids: 100, marche: .17, air: .135, saut: .35, saut2: .33, grav: .0148, chute: .24, sauts: 2, h: 1.9, force: 1, vite: 1,
     stats: [3, 3, 5], style: 'Équilibré, dangereux à distance',
     spe: {
       N: { nom: 'Laser de visière', t: 32, pose: 'bec', tir: { f: 11, type: 'laser', x: 1.2, y: 1.5, vx: .62, vy: 0, vie: 26, r: .22, d: 6, a: 30, b: 14, k: 26 } },
@@ -73,8 +82,9 @@ const approche = (v, c, p) => v < c ? Math.min(c, v + p) : Math.max(c, v - p);
 
 function creer(opts) {
   const s = { n: 0, graine: (opts.graine || 1234) >>> 0, f: [], tirs: [], ev: [], fini: 0, compte: opts.compte === undefined ? 180 : opts.compte, vies: opts.vies || 3, idTir: 0, entrainement: !!opts.entrainement, gagnant: -1 };
+  s.arene = Object.hasOwn(ARENES, opts.arene || '') ? opts.arene : 'table';
   opts.joueurs.forEach((j, i) => {
-    const d = ARENE.departs[opts.departs ? opts.departs[i] : i];
+    const d = ARENES[s.arene].departs[opts.departs ? opts.departs[i] : i];
     s.f.push({
       i, type: j.type, eq: j.equipe === undefined ? i : j.equipe, x: d[0], y: d[1], vx: 0, vy: 0, rx: 0, ry: 0, dir: d[0] < 0 ? 1 : -1,
       sol: true, pl: -1, etat: 'libre', t: 0, coup: null, charge: 0, touche: {}, dmg: 0, vies: s.vies, sauts: 0, etourdi: 0, gel: 0,
@@ -161,7 +171,7 @@ function tick(s, entrees) {
 
 function agir(s, f, k) {
   if (f.etat === 'elimine') return;
-  const F = FICHES[f.type], neuf = k & ~f.avant, tenu = b => (k & b) !== 0, vient = b => (neuf & b) !== 0;
+  const ARENE = arene(s), F = FICHES[f.type], neuf = k & ~f.avant, tenu = b => (k & b) !== 0, vient = b => (neuf & b) !== 0;
   const dx = (tenu(T.D) ? 1 : 0) - (tenu(T.G) ? 1 : 0), dy = (tenu(T.H) ? 1 : 0) - (tenu(T.B) ? 1 : 0);
   // mémoire courte : une touche pressée un peu trop tôt compte quand même
   if (neuf & (T.SAUT | T.ATT | T.SPE | T.SMASH)) { f.mem = neuf & (T.SAUT | T.ATT | T.SPE | T.SMASH); f.memT = 6; } else if (f.memT > 0) f.memT--; else f.mem = 0;
@@ -243,6 +253,7 @@ function agir(s, f, k) {
   if (!f.sol) { if (f.vy > -F.chute) f.vy = Math.max(-F.chute, f.vy - grav); }
   const rv = Math.hypot(f.rx, f.ry);
   if (rv > 0) { const dec = f.sol ? .016 : .0068, q = Math.max(0, rv - dec) / rv; f.rx *= q; f.ry *= q; }
+  if (f.sol && f.pl >= 0) f.x += ARENE.plateformes[f.pl].dx || 0;
   const y0 = f.y; f.x += f.vx + f.rx; f.y += f.vy + f.ry;
   const S = ARENE.sol;
   if (f.sol) {
@@ -261,7 +272,7 @@ function agir(s, f, k) {
       }
       else if (!f.traverse && f.etat !== 'esquiveAir') for (let i = 0; i < ARENE.plateformes.length; i++) {
         const p = ARENE.plateformes[i];
-        if (y0 >= p.y - .01 && f.y <= p.y && f.x >= p.x0 && f.x <= p.x1 && !(tenu(T.B) && f.etat === 'libre' && f.rapide)) { poser(s, f, p.y, i); break; }
+        if (y0 >= (p.avant === undefined ? p.y : p.avant) - .01 && f.y <= p.y && f.x >= p.x0 && f.x <= p.x1 && !(tenu(T.B) && f.etat === 'libre' && f.rapide)) { poser(s, f, p.y, i); break; }
       }
       // s'accrocher au bord
       if (!f.sol && !f.bordCd && (f.etat === 'libre' || (f.etat === 'coup' && f.coup.startsWith('spe') && f.t > 14)) && !tenu(T.B)) for (const c of [-1, 1]) {
@@ -296,7 +307,7 @@ function jouerCoup(s, f, F, k, dx, dy, grav) {
       let ax = dx, ay = dy; if (!ax && !ay) ay = 1; const n = Math.hypot(ax, ay), x0 = f.x, y0 = f.y;
       s.ev.push({ e: 'teleport', x: f.x, y: f.y + .8, i: f.i });
       f.sol = false; f.pl = -1; f.x += ax / n * C.teleport.dist; f.y += ay / n * C.teleport.dist;
-      const S = ARENE.sol; if (f.x > S.x0 - .5 && f.x < S.x1 + .5 && f.y < S.y && f.y > S.bas - 1.4) { if (y0 >= -.2) f.y = .02; else f.x = x0 < 0 ? S.x0 - .5 : S.x1 + .5; }
+      const S = ARENES[s.arene].sol; if (f.x > S.x0 - .5 && f.x < S.x1 + .5 && f.y < S.y && f.y > S.bas - 1.4) { if (y0 >= -.2) f.y = .02; else f.x = x0 < 0 ? S.x0 - .5 : S.x1 + .5; }
       s.ev.push({ e: 'teleport', x: f.x, y: f.y + .8, i: f.i });
     }
   }
@@ -329,17 +340,19 @@ function collisions(s) {
 }
 
 function deplacerTirs(s) {
+  const ARENE = arene(s), L = [ARENE.sol, ...ARENE.plateformes];
   for (const p of s.tirs) {
     p.age++; p.vie--;
+    if (p.sol && p.pl > 0) { p.x += L[p.pl].dx || 0; p.y = L[p.pl].y + p.r; }
     if (!p.sol) {
       p.vy -= p.g; const y0 = p.y; p.x += p.vx; p.y += p.vy;
-      if (p.g && p.vy < 0) for (const q of [ARENE.sol, ...ARENE.plateformes]) if (y0 - p.r >= q.y - .02 && p.y - p.r <= q.y && p.x >= q.x0 && p.x <= q.x1) {
-        if (p.type === 'bloc') { p.vie = 0; s.ev.push({ e: 'casse', x: p.x, y: q.y + .3 }); } else { p.sol = true; p.y = q.y + p.r; p.vx = p.vy = 0; }
+      if (p.g && p.vy < 0) for (const q of L) if (y0 - p.r >= q.y - .02 && p.y - p.r <= q.y && p.x >= q.x0 && p.x <= q.x1) {
+        if (p.type === 'bloc') { p.vie = 0; s.ev.push({ e: 'casse', x: p.x, y: q.y + .3 }); } else { p.sol = true; p.pl = L.indexOf(q); p.y = q.y + p.r; p.vx = p.vy = 0; }
         break;
       }
-      if (!p.g && p.y < 0 && p.y > ARENE.sol.bas && Math.abs(p.x) < 9) p.vie = 0;
+      if (!p.g && p.y < 0 && p.y > ARENE.sol.bas && Math.abs(p.x) < ARENE.sol.x1) p.vie = 0;
     }
-    if (Math.abs(p.x) > 21 || p.y < -9) p.vie = -9;
+    if (Math.abs(p.x) > ARENE.mort.x + 2 || p.y < -9) p.vie = -9;
     const vise = v => v.eq !== p.eq && v.inv <= 0 && v.etat !== 'retour' && v.etat !== 'elimine';
     if (p.piege) { if (p.vie > 0 && p.age > p.piege && s.f.some(v => vise(v) && distSeg(p.x, p.y, v.x, v.y, 1.8) < p.r + .6)) p.vie = 0; }
     else if (!p.explose && p.vie > 0) for (const v of s.f) if (vise(v) && distSeg(p.x, p.y, v.x, v.y, FICHES[v.type].h) < p.r + .5) { frapper(s, null, v, p, Math.sign(p.vx) || 1, 1, p.x, p.y); v.dernier = p.de; p.vie = 0; if (p.type === 'bloc') s.ev.push({ e: 'casse', x: p.x, y: p.y }); break; }
@@ -358,7 +371,7 @@ function creerIA(niveau, graine) {
   const h = () => { g = (Math.imul(g, 1664525) + 1013904223) >>> 0; return g / 4294967296; };
   const R = [0, 26, 13, 5][niveau], agress = [0, .4, .7, .92][niveau], defense = [0, .06, .28, .55][niveau];
   return (s, i) => {
-    const f = s.f[i];
+    const f = s.f[i], B = ARENES[s.arene].sol.x1;
     if (!niveau || f.etat === 'elimine') return 0;
     if (relache > 0) { relache--; return plan & (T.G | T.D); }
     if (duree > 0) { duree--; return plan; }
@@ -367,12 +380,12 @@ function creerIA(niveau, graine) {
     if (f.etat === 'bord') return pour(h() < .5 ? T.SAUT | vers(0) : vers(0), 3, 6);
     if (f.etat === 'retour') return f.t > 100 ? T.B : 0;
     // retour vers l'arène
-    const dehors = Math.abs(f.x) > 9.2;
+    const dehors = Math.abs(f.x) > B + .2;
     if (dehors && !f.sol) {
       if (f.chuteLibre || f.etat !== 'libre') return vers(0);
       if (f.vy < .02 && f.y < 1.5) {
         if (f.sauts < 2) return pour(vers(0) | T.SAUT, 6, 3);
-        if (f.y < -.8 || Math.abs(f.x) > 13.5) return pour(vers(0) | T.H | T.SPE, 14, 2);
+        if (f.y < -.8 || Math.abs(f.x) > B + 4.5) return pour(vers(0) | T.H | T.SPE, 14, 2);
       }
       return vers(0);
     }
@@ -388,7 +401,7 @@ function creerIA(niveau, graine) {
     if (piege && h() < defense + .2) return pour(piege.x > f.x ? T.G | T.SAUT : T.D | T.SAUT, 10, 2);
     if (h() > agress) return pour(h() < .5 ? v : h() < .3 ? T.SAUT | v : 0, R + 4);
     // l'adversaire est hors de l'arène : attendre au bord ou tirer
-    if (Math.abs(c.x) > 9.6 && f.sol) { if (h() < .35) return pour(T.SPE | (Math.sign(dx) === f.dir ? 0 : 0), 2, R); return pour(vers(clamp(c.x, -7.4, 7.4)), 6); }
+    if (Math.abs(c.x) > B + .6 && f.sol) { if (h() < .35) return pour(T.SPE | (Math.sign(dx) === f.dir ? 0 : 0), 2, R); return pour(vers(clamp(c.x, 1.6 - B, B - 1.6)), 6); }
     if (f.sol) {
       if (ad < 1.75 && Math.abs(dy) < 1.3) {
         const q = h(), ko = c.dmg > 85;
@@ -406,7 +419,7 @@ function creerIA(niveau, graine) {
       return pour(v, 3 + (R >> 2), 0);
     }
     // en l'air
-    if (ad < 1.8 && Math.abs(dy) < 1.6) return pour(T.ATT | (dy > .8 ? T.H : dy < -.9 && Math.abs(f.x) < 9 ? T.B : h() < .3 ? 0 : vise), 2, R >> 1);
+    if (ad < 1.8 && Math.abs(dy) < 1.6) return pour(T.ATT | (dy > .8 ? T.H : dy < -.9 && Math.abs(f.x) < B ? T.B : h() < .3 ? 0 : vise), 2, R >> 1);
     if (dy > 2 && f.sauts < 2 && f.vy < 0 && h() < .4) return pour(T.SAUT | v, 5, 1);
     return pour(v, 4, 0);
   };
@@ -414,7 +427,7 @@ function creerIA(niveau, graine) {
 
 /* PHOTO DE L'ÉTAT : ce que le serveur envoie aux joueurs, sous forme compacte */
 const CHAMPS = ['x', 'y', 'vx', 'vy', 'rx', 'ry', 'dir', 'sol', 'pl', 'etat', 't', 'coup', 'charge', 'touche', 'dmg', 'vies', 'sauts', 'etourdi', 'gel', 'bouclier', 'inv', 'invisible', 'chuteLibre', 'traverse', 'avant', 'bordCd', 'rapide', 'ko', 'infl', 'esquiveAir', 'dernier', 'mem', 'memT', 'fort', 'lag', 'rdir'];
-const CHAMPS_TIR = ['id', 'type', 'de', 'eq', 'x', 'y', 'vx', 'vy', 'g', 'vie', 'age', 'r', 'd', 'a', 'b', 'k', 'explose', 'piege', 'sol'];
+const CHAMPS_TIR = ['id', 'type', 'de', 'eq', 'x', 'y', 'vx', 'vy', 'g', 'vie', 'age', 'r', 'd', 'a', 'b', 'k', 'explose', 'piege', 'sol', 'pl'];
 const court = v => typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1e5) / 1e5 : v === true ? 1 : v === false ? 0 : v === undefined ? null : v;
 const photo = s => [s.n, s.graine, s.fini, s.compte, s.idTir, s.gagnant, s.f.map(f => CHAMPS.map(c => court(f[c]))), s.tirs.map(p => CHAMPS_TIR.map(c => court(p[c])))];
 function charger(s, e) {
@@ -424,6 +437,6 @@ function charger(s, e) {
   return s;
 }
 
-const API = { T, ARENE, FICHES, COUPS, creer, tick, donnees, creerIA, clamp, hasard, photo, charger };
+const API = { T, ARENES, arene, FICHES, COUPS, creer, tick, donnees, creerIA, clamp, hasard, photo, charger };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.COMBAT = API;
 })(typeof window !== 'undefined' ? window : globalThis);

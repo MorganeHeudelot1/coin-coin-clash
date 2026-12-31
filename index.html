@@ -6,8 +6,11 @@
 <meta name="description" content="Coin-Coin Clash, prototype de jeu de combat de plateforme en 3D vue de côté avec des canards imprimés en 3D, aux couleurs d’Epitech. On choisit un canard dans une grille de 24 cases, puis on éjecte l’adversaire de l’arène au clavier, contre l’ordinateur ou à deux. Rendu réaliste : table de coding club, tapis quadrillé bleu, imprimante 3D, néons verts, orange et roses.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23013afb' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23fff' d='M4 3h7v7H4zM3 10h10v3H3z'/%3E%3Cpath fill='%23181818' d='M8 5h2v2H8z'/%3E%3Cpath fill='%23ff5f3a' d='M11 7h4v2h-4z'/%3E%3C/svg%3E">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:"Anton";font-weight:400;font-display:swap;src:url(polices/anton.woff2) format("woff2")}
+@font-face{font-family:"IBM Plex Sans";font-weight:400 700;font-display:swap;src:url(polices/ibm-plex-sans.woff2) format("woff2")}
+@font-face{font-family:"Space Mono";font-weight:400;font-display:swap;src:url(polices/space-mono.woff2) format("woff2")}
+@font-face{font-family:"Space Mono";font-weight:700;font-display:swap;src:url(polices/space-mono-gras.woff2) format("woff2")}
 /* Charte Epitech : bleu dominant, trio Tech / Together / Tomorrow, Anton + IBM Plex Sans + Space Mono, grille, pixels, underscore */
 :root{color-scheme:light;--bleu:#013afb;--tech:#00ff97;--tog:#ff5f3a;--tom:#ff1ef7;--drift:#f2f4f8;--encre:#181818;--grille:linear-gradient(#ffffff1f 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,#ffffff1f 1px,transparent 1px) 0 0/48px 48px}
 *{box-sizing:border-box;min-width:0}
@@ -79,6 +82,8 @@ u{text-decoration:none;color:var(--tech)}
 .jauge{display:grid;grid-template-columns:82px 1fr;align-items:center;gap:8px;font-size:14px;line-height:1.55}
 .jauge span{height:10px;background:linear-gradient(90deg,var(--bleu) calc(var(--v)*20%),#cfd6ea 0);-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(20% - 3px),transparent 0 20%);mask:repeating-linear-gradient(90deg,#000 0 calc(20% - 3px),transparent 0 20%)}
 #coups{display:grid;grid-template-columns:1fr 1fr;gap:3px 14px;margin-top:10px;font-size:14px}#coups kbd{display:block;font:400 13px/1.3 "Space Mono",monospace;color:var(--bleu)}
+#teintes{display:flex;gap:6px;margin:0 0 8px}#teintes button{flex:1;display:flex;align-items:center;gap:7px;min-height:44px;padding:4px 8px;background:#fff;font-weight:600;font-size:14px;box-shadow:inset 0 0 0 1px #b9c4ea}
+#teintes button::before{content:"";width:22px;height:22px;background:var(--t);flex:none}#teintes button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--bleu)}
 #places{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
 .place{flex:1 1 130px;max-width:260px;display:flex;align-items:center;gap:8px;text-align:left;padding:5px 12px;background:var(--drift);border-bottom:6px solid var(--c);line-height:1.2;min-height:62px}
 .place canvas{width:52px;height:46px;flex:none}.place b{display:block;font-size:17px}.place small{font:400 13px "Space Mono",monospace}
@@ -103,6 +108,10 @@ u{text-decoration:none;color:var(--tech)}
 .pv em{display:block;font:400 13px/1.1 "Space Mono",monospace}
 .pv .vies{display:flex;gap:4px;height:12px;margin-top:3px}.pv .vies i{width:12px;height:12px;background:var(--bleu)}
 .pv.coup{animation:sec .22s}.pv.mort{opacity:.4}
+#noms{position:fixed;inset:0;pointer-events:none;overflow:hidden}#noms b{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;background:#181818d9;color:#fff;font-weight:600;font-size:14px;line-height:1;padding-right:8px;white-space:nowrap;border-bottom:3px solid var(--c)}
+#noms i{font:400 15px/1 Anton,Impact,sans-serif;background:var(--c);color:#181818;padding:4px 6px}
+.rn{display:flex;gap:14px;align-items:center;margin:14px 0}.nv{font:400 34px/60px Anton,Impact,sans-serif;min-width:60px;height:60px;text-align:center;background:var(--bleu);color:#fff}.nvd{flex:1}.nvl{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.nvl span{font:700 14px/1.6 "Space Mono",monospace;color:var(--bleu)}
+.nvb{height:12px;background:#cfd6ea;margin:4px 0}.nvb i{display:block;height:100%;background:var(--bleu);transition:width .9s ease-out}.rn small{font-size:14px}.rn.monte .nv{background:var(--tech);color:var(--encre);animation:monte .6s}@keyframes monte{40%{transform:scale(1.35) rotate(-6deg)}}
 #annonce{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;font-size:clamp(80px,17vw,240px);color:#fff;opacity:0}
 #annonce span{background:var(--bleu);padding:.02em .22em .08em}#annonce span::after{content:"_";color:var(--tech)}
 #annonce.on{animation:boum .8s both}@keyframes boum{0%{opacity:0;transform:translateX(-6%)}14%{opacity:1;transform:none}78%{opacity:1}100%{opacity:0;transform:translateX(3%)}}
@@ -122,10 +131,11 @@ kbd{font:700 14px "Space Mono",monospace}
 #resultat{align-items:flex-end;justify-content:flex-start;padding:clamp(16px,5vw,60px)}#resultat .panneau{width:min(480px,100%)}
 </style>
 <div id="aide"></div>
+<div id="noms" hidden></div>
 <div id="hud"></div>
 <div id="annonce" class="gros" aria-live="assertive"></div>
 <div id="outils"><button class="b" id="puce" hidden></button><button class="b" id="son" aria-pressed="true">Son : oui</button><button class="b" id="pauseB" hidden>Pause</button></div>
-<section class="ecran" id="resultat"><div class="panneau"><h2 id="resT"></h2><div id="scores"></div><p id="resC" hidden></p><div class="rang"><button class="b fort" id="rejouer">Revanche</button><button class="b" id="changer">Changer de canard</button><button class="b" id="menuR">Menu</button></div></div></section>
+<section class="ecran" id="resultat"><div class="panneau"><h2 id="resT"></h2><div id="scores"></div><div class="rn" id="resN" hidden></div><p id="resC" hidden></p><div class="rang"><button class="b fort" id="rejouer">Revanche</button><button class="b" id="changer">Changer de canard</button><button class="b" id="menuR">Menu</button></div></div></section>
 <section class="ecran voile" id="pause"><div class="panneau"><h2 id="pauseT">Pause</h2><div class="rang"><button class="b fort" id="reprendre">Reprendre</button><button class="b" id="touchesP">Touches</button><button class="b" id="changerP">Changer de canard</button><button class="b" id="menuP">Menu</button></div></div></section>
 <section class="ecran voile" id="touches"><div class="panneau"><h2>Touches</h2>
 <div style="overflow-x:auto"><table id="tt"><thead><tr><th></th><th>Seul</th><th>Duel : joueur 1</th><th>Duel : joueur 2</th></tr></thead><tbody>
@@ -163,15 +173,16 @@ button:disabled{opacity:.45;cursor:default}
 <div class="liens"><button type="button" class="lien" data-vue="entrer">J’ai déjà un compte</button><button type="button" class="lien" data-vue="creer">Créer un compte</button><button type="button" class="lien" data-vue="secours">Mot de passe oublié</button></div></form></section>
 <section class="ecran voile" id="code"><div class="panneau petit"><h2>Ton code de secours</h2><p>Note-le ou prends-le en photo. C’est le <b>seul moyen</b> de récupérer ton compte si tu oublies ton mot de passe, et il ne sera plus affiché.</p><div id="codeS"></div>
 <label class="coche"><input type="checkbox" id="codeOk">J’ai noté mon code</label><div class="rang"><button class="b fort" id="codeSuite" disabled>Continuer</button><button class="b" id="codeCopie">Copier</button></div></div></section>
-<section class="ecran voile" id="profil"><div class="panneau petit"><h2 id="pNom"></h2><div id="pStats"></div><div class="rang"><button class="b fort" id="pJouer">Jouer en ligne</button><button class="b" id="pSortir">Se déconnecter</button><button class="b" id="pRetour">Retour</button></div>
+<section class="ecran voile" id="profil"><div class="panneau petit"><h2 id="pNom"></h2><div class="rn" id="pN"></div><div id="pStats"></div><div class="rang"><button class="b fort" id="pJouer">Jouer en ligne</button><button class="b" id="pSortir">Se déconnecter</button><button class="b" id="pRetour">Retour</button></div>
 <div class="liens"><button class="lien" id="pOuvreSuppr">Supprimer mon compte</button></div>
-<form id="pSuppr" hidden><p>Ton pseudo, tes scores et tes canards seront effacés pour toujours.</p><label class="champ">Confirme avec ton mot de passe<input id="pMdp" type="password" autocomplete="current-password" maxlength="100" required></label><button class="b" style="background:#b3261e;color:#fff">Supprimer définitivement</button></form><p class="erreur" id="pErreur" role="alert"></p></div></section>
+<form id="pSuppr" hidden><p>Ton pseudo, ton niveau, tes scores et tes canards seront effacés du jeu. Tu ne pourras pas les récupérer.</p><label class="champ">Confirme avec ton mot de passe<input id="pMdp" type="password" autocomplete="current-password" maxlength="100" required></label><button class="b" style="background:#b3261e;color:#fff">Supprimer définitivement</button></form><p class="erreur" id="pErreur" role="alert"></p></div></section>
 <section class="ecran voile" id="attente"><div class="panneau petit"><h2>On cherche un combat</h2><div class="pix"><i></i><i></i><i></i><i></i></div><p class="gros" style="font-size:30px;color:var(--bleu);margin:0" id="aTexte" role="status"></p><p id="aNb"></p><div class="rang"><button class="b" id="aAnnule">Annuler</button></div></div></section>
 <div id="bulle" role="status"></div>
 <script src="combat.js"></script>
 <script src="rendu.js"></script>
 <script src="modeles.js"></script>
 <script src="config.js"></script>
+<script src="progression.js"></script>
 <script src="enligne.js"></script>
 <script src="canards.js"></script>
 <script src="jeu.js"></script>

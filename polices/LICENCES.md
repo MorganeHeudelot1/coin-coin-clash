@@ -1,0 +1,1 @@
+Anton, IBM Plex Sans et Space Mono sont distribuées sous licence SIL Open Font License 1.1 (https://openfontlicense.org). Elles sont hébergées avec le jeu pour ne pas contacter Google à chaque visite.

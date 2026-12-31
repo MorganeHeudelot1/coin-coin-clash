@@ -3,7 +3,8 @@ const CANARDS = (() => {
 'use strict';
 const { Geo, M } = RENDU;
 // Couleurs relevées sur les photos des canards imprimés
-const PLA = '#2c86e0', SOIE = '#0a4fe0', ORANGE = '#fb5f12', NOIR = '#17171c', BLANC = '#f4f1f4';
+const PLA = '#ffffff', SOIE = '#ffffff', // la couleur est choisie par le joueur, voir FICHES dans combat.js
+   ORANGE = '#fb5f12', NOIR = '#17171c', BLANC = '#f4f1f4';
 
 // Plaque découpée dans un dessin en pixels, vue de face, arêtes adoucies comme une pièce imprimée
 function plaque(g, plan, u, oy, ep, col, k = .022) {
@@ -99,8 +100,8 @@ function dessiner(R, K, type, f, t, o, base) {
   const m0 = M.suite(base || M.t(f.x, f.y, f.z || 0), M.ry(yaw + p.ry * (f.dir > 0 ? 1 : -1)), M.t(p.tx, p.y, 0));
   const piv = A.flotte && !f.sol ? .72 : A.flotte ? .3 : .72, mc = M.suite(m0, M.t(0, piv, 0), M.rz(p.rz), M.s(p.sx, p.sy, p.sx), M.t(0, -piv, 0));
   o = Object.assign({ rug: A.rug, metal: A.metal || 0, couches: A.couches }, o);
-  if (o.double) o.teinte = type === 'turbo' ? [90, .8, .8] : [12, .7, .95]; // deux canards identiques : le second est violet
-  const plat = o, net = Object.assign({}, o, { rug: .36, metal: 0 }), oeil = Object.assign({}, net, { rug: .22 }); if (o.teinte) { net.teinte = oeil.teinte = null; }
+  const c = COMBAT.FICHES[type].couleurs[f.couleur || 0]; o.teinte = c.lin || (c.lin = RENDU.hex(c[1]));
+  const plat = o, net = Object.assign({}, o, { rug: .36, metal: 0 }), oeil = Object.assign({}, net, { rug: .22 }); net.teinte = oeil.teinte = null;
   const mb = M.suite(mc, M.t(0, A.corpsY, 0)), mt = M.suite(mb, M.t(A.tete[0], A.tete[1], 0), M.rz(p.tete));
   R.dessine(A.corps, mb, o); if (A.corpsD) R.dessine(A.corpsD, mb, plat);
   R.dessine(A.tetem, mt, o); R.dessine(A.becm, mt, net); if (A.detail) R.dessine(A.detail, mt, oeil);
