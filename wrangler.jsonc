@@ -7,5 +7,5 @@
   "durable_objects": { "bindings": [{ "name": "SALLE", "class_name": "Salle" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Salle"] }],
   // Autres sites autorisés à utiliser ce serveur, séparés par des virgules
-  "vars": { "ORIGINES": "" }
+  "vars": { "ORIGINES": "https://morganeheudelot1.github.io" }
 }

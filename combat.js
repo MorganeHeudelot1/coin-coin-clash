@@ -437,6 +437,8 @@ function charger(s, e) {
   return s;
 }
 
-const API = { T, ARENES, arene, FICHES, COUPS, creer, tick, donnees, creerIA, clamp, hasard, photo, charger };
+// À augmenter quand les règles changent : une page restée ouverte avec d'anciennes règles est invitée à se recharger
+const VERSION = 3;
+const API = { VERSION, T, ARENES, arene, FICHES, COUPS, creer, tick, donnees, creerIA, clamp, hasard, photo, charger };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.COMBAT = API;
 })(typeof window !== 'undefined' ? window : globalThis);

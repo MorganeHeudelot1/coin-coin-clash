@@ -25,6 +25,7 @@ setInterval(() => dire({ t: 'ping' }), 40000);
 function recevoir(o) {
   if (o.t === 's') { if (combat) combat.photo(o); return; }
   occupe(false);
+  if (o.t === 'compte' && o.version !== COMBAT.VERSION) { jeu.va('titre'); jeu.bulle('Une nouvelle version du jeu est sortie. Recharge la page pour jouer en ligne.'); if (o.secours) { garder(o.jeton); $('codeS').textContent = o.secours; jeu.va('code'); } return; }
   if (o.t === 'compte') { compte = o; garder(o.jeton); peindre(); if (o.secours) { $('codeS').textContent = o.secours; $('codeOk').checked = false; $('codeSuite').disabled = true; jeu.va('code'); } else choisir(); }
   else if (o.t === 'perime') { garder(null); ouvrirCompte(); }
   else if (o.t === 'refus') { const e = jeu.ecran(); if (e === 'compte') { $('cErreur').textContent = o.msg; $('cPseudo').focus(); } else if (e === 'profil') $('pErreur').textContent = o.msg; else { if (e === 'attente') jeu.va('choix'); jeu.bulle(o.msg); } }

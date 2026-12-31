@@ -1,6 +1,8 @@
 # Mode en ligne
 
-Cette branche ajoute les comptes et les combats en ligne. Elle a besoin d'un serveur : GitHub Pages ne suffit pas.
+Les comptes et les combats en ligne passent par un serveur Cloudflare : https://coin-coin-clash.canards-club.workers.dev. La page GitHub l'utilise aussi.
+
+Après un changement de règles dans `combat.js`, augmenter `VERSION` et mettre à jour les deux adresses.
 
 ## Essayer sur ton PC ou en atelier
 
@@ -20,7 +22,7 @@ Dans un terminal ouvert dans ce dossier :
 
 La dernière commande affiche l'adresse publique du jeu, en `https`. Le serveur y sert le jeu et garde les comptes.
 
-Pour jouer aussi depuis GitHub Pages, indique cette adresse dans `config.js`.
+GitHub Pages utilise cette adresse, notée dans `config.js`.
 
 ## Ce qui est gardé
 
@@ -51,7 +53,7 @@ Victoire 100 points, participation 40, éjection 15 (5 au plus). Aucun point pou
 
 - Mots de passe et codes de secours : PBKDF2-SHA256, 600 000 tours, sel différent par compte.
 - Essais limités par pseudo, par adresse et par connexion ; connexions et messages limités.
-- Serveur de jeu ouvert à sa propre page uniquement ; en-têtes de protection dans `_headers`.
+- Serveur de jeu ouvert à ses deux pages uniquement ; en-têtes de protection dans `_headers`.
 - Aucun service tiers appelé par la page : les polices sont dans `polices/`.
 - Aucune dépendance dans le jeu ni dans le serveur (`wrangler` ne sert qu'à la mise en ligne).
 

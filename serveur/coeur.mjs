@@ -98,7 +98,7 @@ class Client {
     if (!this.ouvert) return;
     this.cle = cle; const jeton = alea(24), m = this.s.maintenant();
     this.s.sql('DELETE FROM sessions WHERE fin < ? OR cle = ?', m, cle); this.s.sql('INSERT INTO sessions (jeton, cle, fin) VALUES (?, ?, ?)', await sha(jeton), cle, m + 12 * 3600e3);
-    this.envoyer(Object.assign({ t: 'compte', jeton }, this.fiche(), plus));
+    this.envoyer(Object.assign({ t: 'compte', version: COMBAT.VERSION, jeton }, this.fiche(), plus));
   }
   fiche() { const c = this.s.compte(this.cle); return { pseudo: c.pseudo, victoires: c.victoires, combats: c.combats, ejections: c.ejections, favori: c.favori, couleur: c.couleur, xp: c.xp, ...PROGRESSION.niveau(c.xp), canards: [...new Set([...LIBRES, ...JSON.parse(c.canards)])] }; }
 }

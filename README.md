@@ -4,13 +4,13 @@ Le jeu de combat des canards du coding club : éjecte ton adversaire de l'arène
 
 ## ▶ [Jouer maintenant](https://morganeheudelot1.github.io/coin-coin-clash/)
 
-Rien à installer, aucun compte à créer. Il faut un **ordinateur avec un clavier** et un navigateur à jour (Chrome, Edge ou Firefox).
+Rien à installer. Un compte (pseudo et mot de passe, sans e-mail) est demandé seulement pour jouer en ligne. Il faut un **ordinateur avec un clavier** et un navigateur à jour (Chrome, Edge ou Firefox).
 
 ## Comment jouer
 
-1. Clique sur **Combat**.
-2. Choisis ton canard, puis celui de l'adversaire.
-3. Clique sur **Au combat**.
+1. Clique sur **Jouer en ligne**, ou sur **Combat** contre l'ordinateur.
+2. Choisis ton canard et sa couleur.
+3. Lance le combat.
 
 Plus un canard a un pourcentage élevé, plus il s'envole loin. Le dernier qui a encore des vies gagne.
 
@@ -41,6 +41,8 @@ Le jeu est en JavaScript, sans bibliothèque ni étape de compilation.
 | `canards.js` | Modèles 3D et animations |
 | `rendu.js` | Moteur d'affichage 3D (WebGL2) |
 | `jeu.js` | Menus, clavier, sons, décor et effets |
+| `enligne.js`, `serveur/` | Comptes et combats en ligne |
+| `progression.js` | Points, niveaux et titres |
 | `modeles.js` | Pièces 3D allégées |
 | `tests/equilibrage.js` | Combats simulés : `node tests/equilibrage.js` |
 
@@ -48,4 +50,4 @@ Le jeu est en JavaScript, sans bibliothèque ni étape de compilation.
 
 ## État du projet
 
-Prototype. Cette branche contient le mode en ligne : voir [EN-LIGNE.md](EN-LIGNE.md). Prévu ensuite : canards à débloquer par code secret.
+Le mode en ligne est ouvert : voir [EN-LIGNE.md](EN-LIGNE.md) pour son fonctionnement et sa sécurité. Prévu ensuite : canards à débloquer par code secret.

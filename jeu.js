@@ -169,7 +169,7 @@ let net = null, sim = null, ias = [], enPause = false;
 const coulDe = i => places[i] ? places[i].c : i;
 const MODES = {
   solo: () => [{ nom: 'Toi', type: 'pixel', c: 0, h: 0 }, { nom: 'Ordinateur', type: 'kubik', c: 1 }],
-  equipe: () => [{ nom: 'Toi', type: 'pixel', c: 0, h: 0, eq: 0 }, { nom: 'Coéquipier', type: 'turbo', c: 2, eq: 0 }, { nom: 'Adversaire 1', type: 'kubik', c: 1, eq: 1 }, { nom: 'Adversaire 2', type: 'turbo', c: 3, eq: 1 }],
+  equipe: () => [{ nom: 'Toi', type: 'pixel', c: 0, h: 0, eq: 0 }, { nom: 'Coéquipier', type: 'turbo', c: 3, eq: 0 }, { nom: 'Adversaire 1', type: 'kubik', c: 1, eq: 1 }, { nom: 'Adversaire 2', type: 'turbo', c: 2, eq: 1 }],
   duo: () => [{ nom: 'Joueur 1', type: 'pixel', c: 0, h: 0 }, { nom: 'Joueur 2', type: 'turbo', c: 1, h: 1 }],
   ligne: () => [{ nom: 'Toi', type: 'pixel', c: 0, h: 0 }],
   libre: () => [{ nom: 'Toi', type: 'pixel', c: 0, h: 0 }, { nom: 'Cible', type: 'kubik', c: 1 }],
@@ -200,7 +200,9 @@ function choisir(t) { if (places[actif].type !== t) { places[actif].type = t; pl
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; places = MODES[mode](); actif = 0; coin(1); va('choix'); });
 // Combat en ligne : mêmes règles, mais c'est le serveur qui arbitre
 function demarrerEnLigne(o, c) {
-  net = c; sim = c.sim; places = o.joueurs.map((j, i) => ({ nom: j.pseudo, niveau: j.niveau, couleur: j.couleur, type: j.type, eq: j.equipe, c: i, h: i === o.moi ? 0 : undefined })); ias = [];
+  // ton équipe en vert et bleu, l'autre en orange et rose
+  const mien = o.joueurs[o.moi].equipe, reste = { true: [3], false: [1, 2] }, cou = o.joueurs.map((j, i) => i === o.moi ? 0 : reste[j.equipe === mien].shift());
+  net = c; sim = c.sim; places = o.joueurs.map((j, i) => ({ nom: j.pseudo, niveau: j.niveau, couleur: j.couleur, type: j.type, eq: j.equipe, c: cou[i], h: i === o.moi ? 0 : undefined })); ias = [];
   preparer(); coin(1.2); bulle(ARENES[sim.arene].nom);
 }
 function demarrer() {
@@ -212,7 +214,7 @@ function demarrer() {
 }
 function preparer() {
   fx = []; ralenti = 0; cam = null; lu.clear();
-  $('hud').innerHTML = ''; places.forEach((p, i) => { const d = document.createElement('div'); d.className = 'pv'; d.style.setProperty('--c', COUL[p.c]); d.append(copie(p.type, p.couleur)); const s = document.createElement('div'); s.innerHTML = '<em></em><span class="gros"></span><div class="vies"></div>'; s.firstChild.textContent = p.nom + nv(p); d.append(s); $('hud').append(d); });
+  $('hud').innerHTML = ''; places.forEach((p, i) => { const d = document.createElement('div'); d.className = 'pv'; d.style.setProperty('--c', COUL[p.c]); d.style.order = p.c === 0 ? 0 : p.c === 3 ? 1 : 2; if (places.length > 2 && p.c === 1) d.style.marginLeft = '26px'; d.append(copie(p.type, p.couleur)); const s = document.createElement('div'); s.innerHTML = '<em></em><span class="gros"></span><div class="vies"></div>'; s.firstChild.textContent = p.nom + nv(p); d.append(s); $('hud').append(d); });
   $('noms').textContent = ''; if (net) places.forEach(p => { const b = document.createElement('b'), i = document.createElement('i'); i.textContent = p.niveau; b.style.setProperty('--c', COUL[p.c]); b.append(i, p.nom); $('noms').append(b); });
   $('aide').innerHTML = [['Z Q S D', 'ou flèches : bouger'], ['Espace', 'sauter (2 fois)'], ['J', 'attaque'], ['K', 'spécial'], ['L', 'coup chargé'], ['Maj', 'bouclier'], ['Z + K', 'revenir dans l’arène']].map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('');
   va('jeu'); document.activeElement.blur();
