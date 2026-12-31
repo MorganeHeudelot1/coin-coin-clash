@@ -27,7 +27,7 @@ Plus un canard a un pourcentage élevé, plus il s'envole loin. Le dernier qui a
 
 ## Ça ne marche pas ?
 
-- **Le jeu est lent :** ferme les autres onglets et réduis la fenêtre.
+- **Le jeu est lent :** clique sur **Image : belle** en haut à droite pour passer en **Image : rapide**, puis ferme les autres onglets.
 - **Pas de son :** clique une fois dans la page et vérifie le bouton « Son ».
 - **Pas d'internet pendant l'atelier :** sur cette page, clique sur **Code**, puis **Download ZIP**. Décompresse le dossier et double-clique sur `index.html`.
 
