@@ -1,8 +1,8 @@
 # Mode en ligne
 
-Les comptes et les combats en ligne passent par un serveur Cloudflare : https://coin-coin-clash.canards-club.workers.dev. La page GitHub l'utilise aussi.
+Le jeu, les comptes et les combats en ligne sont sur Cloudflare : https://coin-coin-clash.canards-club.workers.dev. La page GitHub ne fait que renvoyer vers cette adresse.
 
-Après un changement de règles dans `combat.js`, augmenter `VERSION` et mettre à jour les deux adresses. À chaque mise à jour, augmenter aussi le `?v=` des fichiers dans `index.html`, pour que personne ne garde d'anciens fichiers. Mettre à jour hors atelier : les combats en cours sont coupés.
+Après un changement de règles dans `combat.js`, augmenter `VERSION` et remettre en ligne sur Cloudflare. À chaque mise à jour, augmenter aussi le `?v=` des fichiers dans `index.html`, pour que personne ne garde d'anciens fichiers. Mettre à jour hors atelier : les combats en cours sont coupés.
 
 ## Essayer sur ton PC ou en atelier
 
@@ -22,7 +22,7 @@ Dans un terminal ouvert dans ce dossier :
 
 La dernière commande affiche l'adresse publique du jeu, en `https`. Le serveur y sert le jeu et garde les comptes.
 
-GitHub Pages utilise cette adresse, notée dans `config.js`.
+La page GitHub renvoie vers cette adresse, notée dans `config.js`.
 
 ## Ce qui est gardé
 
@@ -69,7 +69,7 @@ Les points sont ceux des niveaux. Un compte supprimé disparaît aussi du classe
 - Le mot de passe ne quitte pas le PC du joueur : la page en tire une clé (PBKDF2-SHA256, 600 000 tours, voir `identite.js`) et le serveur n'en garde qu'une empreinte salée.
 - Code de secours aléatoire de 16 caractères, gardé sous forme d'empreinte et utilisable une seule fois.
 - Essais limités par pseudo, par adresse et par connexion ; connexions et messages limités.
-- Serveur de jeu ouvert à ses deux pages uniquement ; en-têtes de protection dans `_headers`.
+- Serveur de jeu ouvert à sa propre page uniquement ; en-têtes de protection dans `_headers`.
 - Aucun service tiers appelé par la page : les polices sont dans `polices/`.
 - Aucune dépendance dans le jeu ni dans le serveur (`wrangler` ne sert qu'à la mise en ligne).
 
