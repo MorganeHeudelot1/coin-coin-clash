@@ -66,7 +66,7 @@ function creer(canvas) {
     float bo(vec2 p,vec2 c,vec2 h,float b){vec2 q=smoothstep(h+b,h-b,abs(p-c));return q.x*q.y;}
     // studio reflété par les matières : deux rampes blanches, un panneau de face, deux néons latéraux
     vec3 env(vec3 d,float r){
-      if(monde>1.5){vec3 e=mix(vec3(1.,.55,.32)*.9,vec3(.16,.34,.8),smoothstep(-.05,.8+r*.3,d.y));e=mix(e,vec3(.30,.24,.21),smoothstep(.08+r*.3,-.12-r*.3,d.y));return e+vec3(1.,.75,.45)*pow(max(0.,dot(d,normalize(vec3(-.45,.8,.62)))),mix(180.,6.,r))*mix(9.,.7,r);}
+      if(monde>1.5){vec3 e=mix(vec3(.72,.8,.92)*.9,vec3(.16,.34,.85),smoothstep(-.05,.8+r*.3,d.y));e=mix(e,vec3(.34,.3,.25),smoothstep(.08+r*.3,-.12-r*.3,d.y));return e+vec3(1.,.88,.68)*pow(max(0.,dot(d,normalize(vec3(-.45,.8,.62)))),mix(180.,6.,r))*mix(9.,.7,r);}
       float b=.04+r*1.1;vec3 e=mix(vec3(.02,.03,.09),vec3(.13,.17,.32),smoothstep(-.4,1.,d.y));if(monde>.5)e*=vec3(.35,.95,.8);
       e=mix(e,vec3(.01,.05,.42)*.55,smoothstep(.1+r*.4,-.25-r*.4,d.y));
       if(d.y>.02){vec2 p=d.xz/d.y;e+=vec3(1.,.98,.95)*(bo(p,vec2(-.75,.35),vec2(.24,1.5),b)+.8*bo(p,vec2(.85,.35),vec2(.16,1.5),b))*6./(1.+b*2.5);}
@@ -86,21 +86,32 @@ function creer(canvas) {
       vec2 g=vec2(cx*1.25,p.y*.95),q=floor(g);float h=al(q+id*17.),d=length(fract(g)-.5),a=.45+.55*step(.35,fract(temps*(.2+h*.9)+h*7.));vec3 k=h>.93?ORAN:h>.86?ROSE:h>.6?VERT:vec3(.0,.75,1.);b+=k*(smoothstep(.46,.05,d)*.26)*co*a*step(.42,h);
       b+=vec3(.35,.9,1.)*exp(-pow(abs(p.y-21.5)*1.2,1.3))*(.7+.3*smoothstep(.0,.3,abs(fract(p.x/16.)-.5)));return b;}
     float br(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(al(i),al(i+vec2(1,0)),f.x),mix(al(i+vec2(0,1)),al(i+vec2(1,1)),f.x),f.y);}
-    vec3 ciel(vec2 p){ // coucher de soleil sur la ville
-      float y=smoothstep(-8.,40.,p.y);vec3 b=mix(mix(vec3(1.,.42,.2),vec3(.95,.5,.5),smoothstep(0.,.35,y)),vec3(.09,.2,.62),smoothstep(.2,1.,y));
-      vec2 so=p-vec2(-21.,9.);b+=vec3(1.,.55,.2)*(exp(-dot(so,so)*.004)*.8+smoothstep(4.6,4.2,length(so))*1.7);
-      vec2 q=vec2(p.x*.05+temps*.012,p.y*.16);float n=br(q)*.5+br(q*2.3+4.)*.3+br(q*5.1+9.)*.2;b=mix(b,vec3(1.,.74,.62),smoothstep(.5,.78,n)*.6*smoothstep(4.,16.,p.y));
-      for(int i=0;i<2;i++){float f=float(i),l=i==0?4.2:6.4,x=p.x+f*3.3+200.,id=floor(x/l),cx=fract(x/l)*l,h=(i==0?1.:-3.5)+al(vec2(id,f+3.))*(i==0?7.5:6.);float m=smoothstep(h+.12,h-.12,p.y)*smoothstep(.0,.15,cx)*smoothstep(l,l-.15,cx);vec3 c=i==0?vec3(.42,.25,.36):vec3(.12,.09,.2);vec2 g=vec2(cx,p.y)*vec2(2.6,1.9);float w=step(.72,al(floor(g)+id*7.+f*31.))*smoothstep(.42,.3,abs(fract(g.x)-.5))*smoothstep(.36,.24,abs(fract(g.y)-.5));b=mix(b,c+vec3(1.,.62,.25)*w*(i==0?.22:.7),m);}
+    vec3 ciel(vec2 p){ // grand ciel bleu d'automne au-dessus des toits de Nancy
+      float y=smoothstep(-6.,30.,p.y);vec3 b=mix(vec3(.4,.6,.88),vec3(.035,.14,.55),y);
+      vec2 so=p-vec2(-44.,26.);b+=vec3(1.,.8,.5)*exp(-dot(so,so)*.0011)*.55;
+      vec2 q=vec2(p.x*.03+p.y*.022+temps*.008,p.y*.11-p.x*.012);float n=br(q)*.5+br(q*2.6+4.)*.3+br(q*6.3+9.)*.2;b=mix(b,vec3(1.,.98,.95),smoothstep(.48,.82,n)*.75*smoothstep(0.,14.,p.y));
+      for(int i=0;i<2;i++){float f=float(i),l=i==0?7.:9.5,x=p.x+f*4.1+300.,id=floor(x/l),cx=fract(x/l)*l,a=al(vec2(id,f+3.)),e=(i==0?3.5:-.5)+a*4.5,h=e+min(2.6,1.7*min(cx,l-cx));
+        float m=smoothstep(h+.12,h-.12,p.y);vec3 c=p.y>e?vec3(.2,.24,.33):mix(vec3(.62,.52,.4),vec3(.56,.4,.32),a);vec2 g=vec2(cx,p.y)*vec2(.75,.42);if(p.y<e-.7)c*=1.-.45*smoothstep(.3,.24,abs(fract(g.x)-.5))*smoothstep(.36,.3,abs(fract(g.y)-.5));b=mix(b,mix(c,vec3(.36,.5,.72),i==0?.55:.25),m);}
       return b;}
+    // la place : bandes claires et sombres, de largeurs irrégulières
+    vec3 place(vec2 g){float k=dot(g,vec2(.42,.91))/1.5,f=fwidth(k)+.004,id=floor(k),c=fract(k),l=.3+.42*al(vec2(id,7.)),m=smoothstep(0.,f,c)*smoothstep(l+f,l,c);
+      float t=al(floor(g*16.)),loin=clamp(1.-fwidth(g.x)*9.,0.,1.),j=gr(vec2(dot(g,vec2(.91,-.42))/3.4,k/3.),.006);
+      return mix(vec3(.21,.19,.175)*(1.+(t-.5)*.7*loin),vec3(.5,.45,.38)*(1.+(t-.5)*.12*loin),m)*(1.-.35*j);}
     void main(){
       if(mode==2.){s=vec4(monde>1.5?ciel(w.xy):monde>.5?baies(w.xy):fond(w.xy),1.);return;}
       vec3 b=c*teinte;if(lum>0.){s=vec4(b*lum,1.)*alpha;return;}
       vec3 N=normalize(gl_FrontFacing?n:-n),V=normalize(oeil-w),L=normalize(vec3(-.45,.8,.62)),H=normalize(L+V);float R=rug,me=metal,oc=1.;
       if(mode==1.){vec2 g=w.xz;float d=length(g);b=mix(BLEU*.5+.004,vec3(.35,.5,1.),gr(g,.008)*.16+gr(g/5.,.004)*.5);R=.42;me=0.;oc=mix(.35,1.,smoothstep(.6,1.6,max(abs(w.x)/9.5,abs(w.z+1.)/6.)));}
-      if(mode==1.&&monde>.5){vec2 g=w.xz;if(monde<1.5){b=vec3(.012,.016,.02)+vec3(0.,.55,.6)*gr(g/3.2,.006)*.5;R=.2;}else{float t=al(floor(g/vec2(2.6,1.3)));b=vec3(.23,.2,.19)*(.8+.35*t)*(1.-.5*gr(g/vec2(2.6,1.3),.01));R=.75;}oc=mix(.4,1.,smoothstep(.6,1.6,max(abs(w.x)/(monde<1.5?6.5:12.5),abs(w.z+1.)/6.)));}
+      if(mode==1.&&monde>.5){vec2 g=w.xz;if(monde<1.5){b=vec3(.012,.016,.02)+vec3(0.,.55,.6)*gr(g/3.2,.006)*.5;R=.2;}else{b=place(g);if(g.y<-7.5){float t=al(floor(vec2(g.x*2.2+.5*mod(floor(g.y*2.2),2.),g.y*2.2)));b=vec3(.17,.16,.155)*(.7+.6*t)*(1.-.5*gr(vec2(g.x*2.2+.5*mod(floor(g.y*2.2),2.),g.y*2.2),.06));}R=.75;}oc=mix(.4,1.,smoothstep(.6,1.6,max(abs(w.x)/(monde<1.5?6.5:12.5),abs(w.z+1.)/6.)));}
       if(mode==5.&&N.y>.9){vec2 g=w.xz/.5;vec2 f=abs(fract(g)-.5);float o=smoothstep(.3,.36,max(f.x,f.y));b=mix(b*.12,b,clamp(o+fwidth(g.x)*1.5,0.,1.));}
       if(mode==6.&&abs(N.y)<.5){vec2 g=vec2((abs(N.z)>.5?w.x:w.z)/.62,w.y/.2);g.x+=.5*mod(floor(g.y),2.);vec2 f=abs(fract(g)-.5);float j=smoothstep(.43,.47,max(f.x*1.03,f.y));b=mix(b*(.75+.5*al(floor(g))),vec3(.3,.27,.26),j*.7);R=.85;}
       if(mode==4.&&N.y>.9){b=mix(b,vec3(.02,.1,.85),gr(w.xz/1.5,.006)*.6);}
+      if(mode==7.&&N.y>.9)b=place(w.xz);
+      if(mode==8.&&abs(N.y)<.5){vec2 g=vec2(w.x/1.5,w.y/.62);g.x+=.5*mod(floor(g.y),2.);b*=(.93+.13*al(floor(g)))*(1.-.22*gr(g,.012));}
+      if(mode==9.){ // mur-rideau : chaque vitre reflète un peu de travers le ciel et les façades d'en face
+        vec2 g=c.rg*vec2(13.,9.),id=floor(g),f=fract(g);float a=al(id+3.);vec2 p=g+vec2((a-.5)*.5,(al(id+9.)-.5)*.35);float h=4.1+2.1*step(.45,al(vec2(floor(p.x/3.1),2.)))+.5*step(.6,fract(p.x/3.1));
+        vec3 v=mix(vec3(.3,.46,.7),vec3(.08,.2,.5),clamp((p.y-3.)/7.,0.,1.));vec3 fa=vec3(.46,.37,.25)*(1.-.75*step(.3,fract(p.x*.95))*step(fract(p.x*.95),.62)*step(.25,fract(p.y*.8))*step(fract(p.y*.8),.8));v=mix(v,fa,smoothstep(h+.05,h-.05,p.y))*(.75+.4*a);
+        float k=max(smoothstep(.44,.47,abs(f.x-.5)),smoothstep(.44,.47,abs(f.y-.5)));s=vec4(mix(mix(v,vec3(.02,.025,.035),k),brume,.18),1.);return;}
       if(couches>0.){float f=hy*30.,q=fwidth(f),k=clamp(1.-q*1.6,0.,1.);N=normalize(N+vec3(0.,sin(f*6.2832)*.075*k,0.));}
       float o=ombre(),nl=max(0.,dot(N,L)),nv=max(.02,dot(N,V)),nh=max(0.,dot(N,H)),vh=max(0.,dot(V,H)),a2=R*R*R*R;
       vec3 F0=mix(vec3(.045),b,me),F=F0+(1.-F0)*pow(1.-vh,5.);
@@ -112,7 +123,7 @@ function creer(canvas) {
       vec3 Fe=F0+(max(vec3(1.-R),F0)-F0)*pow(1.-nv,5.);q+=.8*env(reflect(-V,N),R)*Fe*oc*mix(.6,1.,o)*(1.-R*.35);
       float ri=pow(1.-nv,3.5)*smoothstep(-.2,.6,-N.z+.5);if(couches>0.)q+=(monde>1.5?.45:1.)*ri*(VERT*smoothstep(0.,.7,-N.x)*.55+ROSE*smoothstep(0.,.7,N.x)*.7+vec3(.25,.4,1.)*.35);
       float di=length(oeil-w);
-      if(mode==1.)q=mix(q,brume,smoothstep(20.,58.,length(w.xz-vec2(0,4))));else q=mix(q,brume,clamp((di-fd)/42.,0.,.72));
+      if(mode==1.)q=mix(q,brume,smoothstep(20.,58.,length(w.xz-vec2(0,4))));else q=mix(q,brume,clamp((di-fd)/(monde>1.5?210.:42.),0.,monde>1.5?.3:.72));
       q=mix(q,vec3(2.2),flash);if(usil>0.)q=mix(q,sil,usil);
       s=vec4(q,1.)*alpha;}`);
   const quadV = 'out vec2 uv;void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;uv=p;gl_Position=vec4(p*2.-1.,0.,1.);}';
@@ -149,7 +160,7 @@ function creer(canvas) {
   const MONDES = [
     { soleil: [3.1,2.98,2.79], ambH: [.2,.24,.36], ambB: [.03,.06,.26], brume: [.004,.012,.085] },
     { soleil: [2.1,2.75,2.9], ambH: [.13,.25,.29], ambB: [.01,.09,.11], brume: [.002,.009,.014] },
-    { soleil: [4.2,3.2,2.2], ambH: [.34,.4,.62], ambB: [.3,.2,.16], brume: [.72,.4,.32] },
+    { soleil: [3.3,2.7,1.85], ambH: [.2,.28,.5], ambB: [.15,.12,.09], brume: [.34,.48,.72] },
   ];
   let VP = null;
   const BLANC = [1,1,1], NOIR = [.012,.014,.06];
