@@ -1,6 +1,6 @@
 /* CŒUR DU SERVEUR : comptes, file d'attente publique et combats arbitrés.
    Ne dépend d'aucun hébergeur : local.mjs et cloudflare.mjs ne font que le brancher.
-   Données gardées par compte : pseudo, empreintes du mot de passe et du code de secours, scores, canards.
+   Données gardées par compte : pseudo, empreintes du mot de passe et du code de secours, scores, points de la semaine, canards.
    Ni e-mail, ni adresse IP, ni date. L'adresse IP sert seulement, en mémoire et quelques minutes, à freiner les abus. */
 import COMBAT from '../combat.js';
 import PROGRESSION from '../progression.js';
@@ -26,15 +26,37 @@ export function pseudoPropre(p) {
 
 class Refus extends Error {}
 const FORMATS = { '1v1': 2, '2v2': 4 }, IMPORTANTS = new Set(['ko', 'fin', 'compte', 'retour']), DUREE_MAX = 60 * 60 * 5;
+const semaineDe = ms => Math.floor((ms / 864e5 + 3) / 7), PLACES = 20; // la semaine change le lundi à 0 h UTC
 const LIBRES = Object.keys(COMBAT.FICHES).filter(c => !COMBAT.FICHES[c].aDebloquer);
 
 export class Serveur {
   // sql(requete, ...valeurs) renvoie un tableau de lignes
   constructor({ sql, maintenant = () => Date.now() }) {
     this.sql = sql; this.maintenant = maintenant; this.clients = new Set(); this.file = { '1v1': [], '2v2': [] }; this.matchs = new Set(); this.salons = new Map(); this.compteurs = new Map(); this.boucle = null; this.menage = null;
-    sql(`CREATE TABLE IF NOT EXISTS comptes (cle TEXT PRIMARY KEY, pseudo TEXT NOT NULL, sel TEXT NOT NULL, mdp TEXT NOT NULL, secours TEXT NOT NULL, victoires INTEGER NOT NULL DEFAULT 0, combats INTEGER NOT NULL DEFAULT 0, ejections INTEGER NOT NULL DEFAULT 0, favori TEXT NOT NULL DEFAULT 'pixel', canards TEXT NOT NULL DEFAULT '[]', xp INTEGER NOT NULL DEFAULT 0, couleur INTEGER NOT NULL DEFAULT 0)`);
-    for (const c of ['xp', 'couleur']) if (!sql('PRAGMA table_info(comptes)').some(x => x.name === c)) sql(`ALTER TABLE comptes ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 0`);
+    sql(`CREATE TABLE IF NOT EXISTS comptes (cle TEXT PRIMARY KEY, pseudo TEXT NOT NULL, sel TEXT NOT NULL, mdp TEXT NOT NULL, secours TEXT NOT NULL, victoires INTEGER NOT NULL DEFAULT 0, combats INTEGER NOT NULL DEFAULT 0, ejections INTEGER NOT NULL DEFAULT 0, favori TEXT NOT NULL DEFAULT 'pixel', canards TEXT NOT NULL DEFAULT '[]', xp INTEGER NOT NULL DEFAULT 0, couleur INTEGER NOT NULL DEFAULT 0, sem INTEGER NOT NULL DEFAULT 0)`);
+    for (const c of ['xp', 'couleur', 'sem']) if (!sql('PRAGMA table_info(comptes)').some(x => x.name === c)) sql(`ALTER TABLE comptes ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 0`);
     sql(`CREATE TABLE IF NOT EXISTS sessions (jeton TEXT PRIMARY KEY, cle TEXT NOT NULL, fin INTEGER NOT NULL)`);
+    sql(`CREATE TABLE IF NOT EXISTS etat (nom TEXT PRIMARY KEY, valeur TEXT NOT NULL)`); this.liste = null; this.semaine = null; this.nouvelleSemaine();
+  }
+  lire(nom) { const l = this.sql('SELECT valeur FROM etat WHERE nom = ?', nom)[0]; return l ? JSON.parse(l.valeur) : null; }
+  ecrire(nom, v) { this.sql('INSERT INTO etat (nom, valeur) VALUES (?, ?) ON CONFLICT (nom) DO UPDATE SET valeur = excluded.valeur', nom, JSON.stringify(v)); }
+  // --- classement : chaque lundi, on garde le podium puis tout le monde repart de zéro
+  nouvelleSemaine() {
+    const s = semaineDe(this.maintenant()); if (s === this.semaine) return; const avant = this.lire('semaine');
+    if (avant !== s) {
+      const p = this.sql('SELECT cle, sem FROM comptes WHERE sem > 0 ORDER BY sem DESC, victoires DESC, cle LIMIT 3');
+      if (p.length) { this.ecrire('podium', p.map(x => [x.cle, x.sem])); this.sql('UPDATE comptes SET sem = 0 WHERE sem > 0'); }
+      this.ecrire('semaine', s); this.liste = null;
+    }
+    this.semaine = s;
+  }
+  // gardé en mémoire et relu seulement quand un score change : consulter le classement ne coûte rien à la base
+  scores() { this.nouvelleSemaine(); return this.liste || (this.liste = this.sql('SELECT cle, pseudo, xp, sem, victoires, combats, favori, couleur FROM comptes WHERE xp > 0')); }
+  tri(quoi) { return this.scores().filter(x => x[quoi] > 0).sort((a, b) => b[quoi] - a[quoi] || b.victoires - a.victoires || (a.cle < b.cle ? -1 : 1)); }
+  rang(quoi, cle) { const L = this.tri(quoi), x = L.find(q => q.cle === cle); if (!x) return null; const D = L.filter(q => q[quoi] > x[quoi]), d = D.at(-1); return { rang: D.length + 1, sur: L.length, points: x[quoi], devant: d ? { pseudo: d.pseudo, ecart: d[quoi] - x[quoi] + 1 } : null }; }
+  classement(cle) {
+    const un = quoi => { const L = this.tri(quoi); let r = 0, p = -1; const T = L.map((x, i) => { if (x[quoi] !== p) { r = i + 1; p = x[quoi]; } return { rang: r, pseudo: x.pseudo, niveau: PROGRESSION.niveau(x.xp).niveau, canard: x.favori, couleur: x.couleur, points: x[quoi], victoires: x.victoires, combats: x.combats, moi: x.cle === cle }; }), m = T.findIndex(x => x.moi); return { joueurs: L.length, top: T.slice(0, PLACES), moi: m >= PLACES ? T[m] : null, devant: (this.rang(quoi, cle) || {}).devant || null }; };
+    return { t: 'classement', semaine: un('sem'), general: un('xp'), podium: (this.lire('podium') || []).map(([c, points]) => { const x = this.compte(c); return x && { pseudo: x.pseudo, points }; }).filter(Boolean) };
   }
   compte(cle) { return this.sql('SELECT * FROM comptes WHERE cle = ?', cle)[0]; }
   connecter(prise, adresse = '') {
@@ -142,7 +164,7 @@ const ACTIONS = {
   async sortir(c) { if (!c.cle || c.match) return; c.quitterFile(); c.quitterSalon(); c.s.sql('DELETE FROM sessions WHERE cle = ?', c.cle); c.cle = null; c.envoyer({ t: 'sorti' }); },
   async supprimer(c, o) {
     if (!c.cle || c.match) return; c.s.freiner(c, c.cle); const x = c.s.compte(c.cle); if (!pareil(await empreinte(cle256(o.mdp), x.sel), x.mdp)) { c.s.rate(c, c.cle); throw new Refus('Mot de passe incorrect : le compte n’a pas été supprimé.'); }
-    c.quitterFile(); c.quitterSalon(); c.s.sql('DELETE FROM sessions WHERE cle = ?', c.cle); c.s.sql('DELETE FROM comptes WHERE cle = ?', c.cle); c.cle = null; c.envoyer({ t: 'sorti', supprime: 1 });
+    c.quitterFile(); c.quitterSalon(); c.s.sql('DELETE FROM sessions WHERE cle = ?', c.cle); c.s.sql('DELETE FROM comptes WHERE cle = ?', c.cle); c.s.ecrire('podium', (c.s.lire('podium') || []).filter(q => q[0] !== c.cle)); c.s.liste = null; c.cle = null; c.envoyer({ t: 'sorti', supprime: 1 });
   },
   async chercher(c, o) {
     if (!c.cle) throw new Refus('Connecte-toi d’abord.'); if (c.match || c.format) return;
@@ -169,6 +191,7 @@ const ACTIONS = {
   async salonPret(c, o) { if (c.salon && !c.match) { c.pret = o.pret === true; c.salon.suite(); } },
   async salonEquipe(c) { if (c.salon && !c.match && c.salon.besoin > 2) { c.eq = 1 - c.eq; c.pret = false; c.salon.suite(); } },
   async salonCanard(c, o) { if (c.salon && !c.match) { choisirCanard(c, o); c.salon.suite(); } },
+  async classement(c) { if (!c.cle) throw new Refus('Connecte-toi d’abord.'); c.envoyer(c.s.classement(c.cle)); },
   async ping(c) { c.envoyer({ t: 'pong', enLigne: c.s.enLigne() }); },
 };
 
@@ -222,14 +245,14 @@ class Match {
     if (!this.sim.fini) { x.lache = true; Object.assign(f, { vies: 0, etat: 'elimine', y: 40, vx: 0, vy: 0, rx: 0, ry: 0 }); this.sauver(x, false); }
     c.envoyer({ t: 'quitte' }); if (this.j.every(q => q.parti)) this.s.matchs.delete(this);
   }
-  sauver(x, gagne) { const f = this.sim.f[this.j.indexOf(x)]; if (x.sauve) return; x.sauve = true; const P = PROGRESSION.POINTS; // rien pour un abandon ni pour un combat expédié
+  sauver(x, gagne) { this.s.nouvelleSemaine(); const f = this.sim.f[this.j.indexOf(x)]; if (x.sauve) return; x.sauve = true; const P = PROGRESSION.POINTS; // rien pour un abandon ni pour un combat expédié
     x.gain = x.lache || this.sim.n < 1200 ? 0 : (gagne && (f.ko > 0 || !this.j.some(q => q.lache)) ? P.victoire : P.participation) + Math.min(5, f.ko) * P.ejection;
     if (this.salon) x.gain = Math.round(x.gain / 2); // entre amis, les points comptent pour moitié : pas de niveaux gagnés entre complices
-    this.s.sql('UPDATE comptes SET victoires = victoires + ?, combats = combats + 1, ejections = ejections + ?, xp = xp + ? WHERE cle = ?', gagne ? 1 : 0, f.ko, x.gain, x.cle); }
+    this.s.sql('UPDATE comptes SET victoires = victoires + ?, combats = combats + 1, ejections = ejections + ?, xp = xp + ?, sem = sem + ? WHERE cle = ?', gagne ? 1 : 0, f.ko, x.gain, x.gain, x.cle); this.s.liste = null; }
   terminer() {
-    this.s.matchs.delete(this); const s = this.sim;
+    this.s.matchs.delete(this); const s = this.sim, avant = this.j.map(x => (this.s.rang('sem', x.cle) || {}).rang || 0);
     for (const x of this.j) { const g = s.gagnant === x.eq && s.n > 900; this.sauver(x, g && !x.lache); }
-    for (const x of this.j) if (!x.parti) { x.c.match = null; x.c.envoyer(Object.assign({ t: 'fin', gain: x.gain, gagnant: s.gagnant, ko: s.f.map(f => f.ko), lache: this.j.map(q => !!q.lache) }, { compte: x.c.fiche() })); }
+    for (const [i, x] of this.j.entries()) if (!x.parti) { x.c.match = null; x.c.envoyer(Object.assign({ t: 'fin', gain: x.gain, rang: Object.assign({ avant: avant[i] }, this.s.rang('sem', x.cle)), gagnant: s.gagnant, ko: s.f.map(f => f.ko), lache: this.j.map(q => !!q.lache) }, { compte: x.c.fiche() })); }
     if (this.salon && this.salon.j.length) this.salon.dire();
   }
   annuler() { this.s.matchs.delete(this); for (const x of this.j) if (!x.parti) { x.c.match = null; x.c.envoyer({ t: 'quitte', msg: 'Le combat a été interrompu par un problème du serveur.' }); } }

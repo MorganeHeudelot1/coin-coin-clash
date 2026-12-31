@@ -26,7 +26,7 @@ GitHub Pages utilise cette adresse, notée dans `config.js`.
 
 ## Ce qui est gardé
 
-Pour chaque compte : pseudo, empreintes du mot de passe et du code de secours, victoires, combats, éjections, points d'expérience, canard et couleur favoris, canards débloqués. Une connexion ouverte garde un jeton pendant 12 heures au plus. Le jeu n'enregistre ni e-mail, ni nom, ni adresse IP. L'adresse IP sert seulement en mémoire, pendant l'heure au plus, à freiner les abus. L'hébergeur, lui, voit passer les adresses IP comme pour tout site web.
+Pour chaque compte : pseudo, empreintes du mot de passe et du code de secours, victoires, combats, éjections, points d'expérience, points de la semaine, canard et couleur favoris, canards débloqués. Une connexion ouverte garde un jeton pendant 12 heures au plus. Le jeu n'enregistre ni e-mail, ni nom, ni adresse IP. L'adresse IP sert seulement en mémoire, pendant l'heure au plus, à freiner les abus. L'hébergeur, lui, voit passer les adresses IP comme pour tout site web.
 
 Sur Cloudflare, les comptes sont stockés dans l'Union européenne. Cloudflare permet de revenir en arrière sur 30 jours : un compte supprimé disparaît du jeu tout de suite, et de ces sauvegardes au bout de 30 jours.
 
@@ -54,6 +54,15 @@ Le serveur calcule les combats, donc un joueur ne peut pas s'inventer une victoi
 ## Niveaux
 
 Victoire 100 points, participation 40, éjection 15 (5 au plus). En partie privée, les points comptent pour moitié. Aucun point pour un abandon ou un combat de moins de 20 secondes. Les paliers et les titres sont dans `progression.js`.
+
+## Classement
+
+Visible par les joueurs connectés, avec le pseudo, le niveau et les points. Il montre les 20 premiers et la place du joueur, et se met à jour toutes les 10 secondes : on peut le projeter pendant un atelier.
+
+- **Cette semaine :** points gagnés depuis lundi (0 h UTC). Le lundi, le podium est gardé et tout le monde repart de zéro.
+- **Général :** tous les points depuis le début.
+
+Les points sont ceux des niveaux. Un compte supprimé disparaît aussi du classement et du podium.
 
 ## Sécurité
 
