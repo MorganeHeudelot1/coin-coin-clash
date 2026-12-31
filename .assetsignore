@@ -1,0 +1,15 @@
+.git
+.github
+.gitignore
+.assetsignore
+.wrangler
+.nojekyll
+node_modules
+serveur
+tests
+package.json
+package-lock.json
+wrangler.jsonc
+*.md
+*.db
+*.bat

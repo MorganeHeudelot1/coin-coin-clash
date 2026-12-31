@@ -1,10 +1,10 @@
 /* JEU : menus, clavier, sons, décor, effets et boucle principale */
 (async () => {
 'use strict';
-const $ = i => document.getElementById(i), { T, FICHES, ARENE } = COMBAT, { M, Geo } = RENDU;
+const $ = i => document.getElementById(i), { T, FICHES, ARENES } = COMBAT, { M, Geo } = RENDU;
 const cv = $('scene'), R = RENDU.creer(cv), calme = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const COUL = ['#00ff97', '#ff5f3a', '#ff1ef7', '#7f9bff'], rgb = h => RENDU.hex(h);
-function bulle(t) { $('bulle').textContent = t; $('bulle').classList.add('on'); clearTimeout(bulle.t); bulle.t = setTimeout(() => $('bulle').classList.remove('on'), 2600); }
+function bulle(t) { if (!t) { $('bulle').classList.remove('on'); return; } $('bulle').textContent = t; $('bulle').classList.add('on'); clearTimeout(bulle.t); bulle.t = setTimeout(() => $('bulle').classList.remove('on'), 2600); }
 if (!R) { bulle('Ce navigateur ne gère pas la 3D (WebGL2). Essaie avec Chrome, Edge ou Firefox à jour.'); $('bulle').style.opacity = 1; return; }
 let K;
 try { K = CANARDS.construire(R, window.MODELES); } catch (e) { bulle('Les modèles 3D n’ont pas pu se charger. Recharge la page.'); console.error(e); return; }
@@ -34,15 +34,48 @@ const D = {
 // lignes de code affichées sur les deux moniteurs
 const CODE = me(g => { let q = 9; const r = () => (q = q * 16807 % 2147483647) / 2147483647, C = [DRIFT, VERT, DRIFT, ORAN, DRIFT, ROSE, '#7f9bff']; for (let i = 0; i < 12; i++) { let x = -8.6 + [0, 1, 2, 2, 1, 1, 2, 3, 2, 1, 0, 0][i] * .9; const n = i === 10 ? 0 : 1 + (r() * 3.4 | 0); for (let k = 0; k < n; k++) { const l = .8 + r() * 2.6; g.boite(x + l / 2, 4.5 - i * .8, .45, l, .26, .01, C[r() * 7 | 0]); x += l + .4; } } });
 const PIX = Array.from({ length: 13 }, (_, i) => ({ x: (i * 41 % 62) - 31, y: (i * 23 % 21) - 2, z: -14 - (i * 7 % 12), s: .8 + (i * 5 % 4) * .55, p: i * 1.9 }));
-function decor(t) {
-  const N = '#ffffff', o = { sansOmbre: 1, rug: .45 };
+// salle des serveurs
+Object.assign(D, {
+  s_sol: me(g => g.bloc(0, -.25, 0, 12, .5, 5, .06, '#59616e'), 62), s_socle: me(g => { g.bloc(0, -.9, 0, 11.2, .8, 4.2, .08, '#1a1e26').bloc(0, -4.5, 0, 4.4, 6.4, 2.6, .12, '#14171e').bloc(0, -7.35, 0, 7, .5, 4.4, .1, '#1a1e26'); for (let i = 0; i < 7; i++) g.bloc(0, -2.1 - i * .74, 1.32, 3.9, .5, .1, .03, '#262b36'); }, 62),
+  s_led: me(g => g.boite(0, -.53, 0, 11.7, .07, 4.7, '#ffffff')), s_plat: me(g => g.bloc(0, -.1, 0, 3.6, .2, 2.4, .05, '#6b7482'), 62), s_lame: me(g => g.boite(0, -.25, 0, 3.4, .07, 2.2, '#ffffff')),
+  baie: me(g => { g.bloc(0, 7, 0, 5, 14, 4, .12, '#1b2029'); for (let i = 0; i < 13; i++) g.bloc(0, 1.1 + i, 2.02, 4.4, .82, .12, .04, i % 4 === 2 ? '#0d1016' : '#2b313d'); }, 62),
+  voyants: me(g => { let q = 21; const r = () => (q = q * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 13; i++) for (let k = 0; k < 9; k++) if (r() < .55) g.boite(-1.9 + k * .32, 1.1 + i, 2.1, .13, .1, .02, r() < .12 ? ORAN : r() < .45 ? VERT : '#23c8ff'); }),
+  rail: me(g => g.bloc(0, 0, 0, .22, 17, .22, .04, '#828b99'), 62), cable: me(g => { for (let i = 0; i <= 26; i++) { const x = -13 + i, y = .05 * (i - 13) * (i - 13) * .28; g.boule(x, y, 0, .24, '#15181f', 1, 8, 2.6, 1); } }, 70),
+  // toit du campus
+  t_sol: me(g => g.bloc(0, -.18, 0, 24.4, .36, 6, .06, '#9d948b'), 62), t_mur: me(g => g.boite(0, -4.3, 0, 23.4, 7.9, 5.4, '#7c3a26')), t_led: me(g => g.boite(0, -.42, 0, 23.8, .08, 5.7, '#ffffff')),
+  t_bois: me(g => { for (let i = 0; i < 6; i++) g.bloc(0, -.09, -1.05 + i * .42, 3.7, .18, .38, .03, i % 2 ? '#a8703f' : '#b87d48'); for (const x of [-1.5, 1.5]) g.bloc(x, -.24, 0, .16, .14, 2.4, .03, '#3a3f4a'); }, 62), t_pied: me(g => g.bloc(0, .5, 0, .14, 1, .14, .03, '#3a3f4a'), 62),
+  citerne: me(g => { g.tour(0, 3.4, 0, [[0,0],[2.5,0],[2.6,.2],[2.6,4.6],[2.75,4.7],[0,6.3]], '#8a5a3c', 26); for (let i = 0; i < 4; i++) g.tour(0, 4 + i * 1.2, 0, [[2.62,0],[2.68,.06],[2.62,.12]], '#3a3f4a', 26); for (const x of [-1.6, 1.6]) for (const z of [-1.6, 1.6]) g.bloc(x, 1.7, z, .26, 3.5, .26, .04, '#3a3f4a'); }, 40),
+  clim: me(g => { g.bloc(0, 1.2, 0, 4.4, 2.4, 3, .12, '#b9bcc2'); for (let i = 0; i < 7; i++) g.bloc(-.9, .5 + i * .24, 1.5, 2.2, .1, .1, .02, '#7d828c'); g.tour(1.2, 2.4, 0, [[.9,0],[.9,.25],[.7,.25],[.7,.1],[0,.1]], '#6a6f79', 22); }, 50),
+  antenne: me(g => { for (let i = 0; i < 9; i++) { const l = 1.1 - i * .09; for (const a of [-1, 1]) g.bloc(a * l / 2, .75 + i * 1.5, 0, .12, 1.6, .12, .03, '#5a606c').bloc(0, .75 + i * 1.5, 0, .08, Math.hypot(1.5, l), .08, .02, '#5a606c', 0); g.bloc(0, i * 1.5, 0, l, .1, .1, .02, '#5a606c'); } }, 62),
+  ampoules: me(g => { for (let i = 0; i <= 24; i++) { const x = -12 + i; g.boule(x, .018 * (x % 6) * (x % 6) * 0 + Math.pow(Math.abs(((i % 8) - 4) / 4), 2) * 1.5, 0, .13, '#ffffff', 1.2, 8); } }, 80),
+});
+const CLES = Object.keys(ARENES);
+function decor(t, monde, ar) {
+  const o = { sansOmbre: 1, rug: .45 };
+  if (monde) { R.dessine(D.mur, M.id(), { mode: 2 }); R.dessine(D.tapis, M.t(0, -7.6, 0), { mode: 1 }); }
+  if (monde === 1) {
+    for (const [x, z, a] of [[-22, -17, .35], [-16, -21, .15], [20, -16, -.4], [14, -21, -.15], [26, -19, -.5]]) { const m = M.suite(M.t(x, -7.6, z), M.ry(a)); R.dessine(D.baie, m, { sansOmbre: 1, rug: .3, metal: .4 }); R.dessine(D.voyants, m, { lum: 1.3 + .7 * Math.sin(t * 5 + x) * Math.sin(t * 2.3 + z), sansOmbre: 1 }); }
+    R.dessine(D.cable, M.t(-1, 11.5, -15), o); R.dessine(D.cable, M.suite(M.t(3, 12.6, -17), M.s(1.2, .8, 1)), o);
+    R.dessine(D.s_sol, M.id(), { mode: 5, rug: .3, metal: .75 }); R.dessine(D.s_socle, M.id(), { rug: .35, metal: .5 }); R.dessine(D.s_led, M.id(), { teinte: rgb('#19d9ff'), lum: 2.4, sansOmbre: 1 });
+    for (const x of [-1, 0, 1]) for (let i = 0; i < 7; i++) R.dessine(D.cube, M.suite(M.t(x * 1.2 + .5, -2.1 - i * .74, 1.4), M.s(.12, .12, .03)), { teinte: rgb((i + x + 9) % 4 ? VERT : ORAN), lum: (Math.sin(t * (3 + i) + x * 4) > -.2) ? 2 : .2, sansOmbre: 1 });
+    ar.plateformes.forEach((p, i) => { const x = (p.x0 + p.x1) / 2; R.dessine(D.s_plat, M.suite(M.t(x, p.y, 0), M.s((p.x1 - p.x0) / 3.6, 1, 1)), { mode: 5, rug: .3, metal: .75 }); R.dessine(D.s_lame, M.suite(M.t(x, p.y, 0), M.s((p.x1 - p.x0) / 3.6, 1, 1)), { teinte: rgb(TRIO[i]), lum: 2.2, sansOmbre: 1 }); if (i < 2) for (const k of [-1.2, 1.2]) R.dessine(D.rail, M.t(x + k, .9, -1.5), { rug: .3, metal: .8 }); });
+    R.dessine(D.rail, M.suite(M.t(0, 4.1, -1.5), M.rz(Math.PI / 2), M.s(1, .7, 1)), { rug: .3, metal: .8 }); return;
+  }
+  if (monde === 2) {
+    R.dessine(D.citerne, M.suite(M.t(-20, -7.6, -14), M.s(1.45)), { sansOmbre: 1, rug: .6 }); R.dessine(D.antenne, M.t(19.5, -7.6, -13), { sansOmbre: 1, rug: .4, metal: .6 }); if (t % 1.8 < .9) R.dessine(D.boule, M.suite(M.t(19.5, 6.1, -13), M.s(.28)), { teinte: rgb('#ff2a2a'), lum: 5, sansOmbre: 1 });
+    R.dessine(D.clim, M.suite(M.t(11, -7.6, -11), M.s(1.5)), { sansOmbre: 1, rug: .5, metal: .3 }); R.dessine(D.clim, M.suite(M.t(-9, -7.6, -13), M.ry(.4), M.s(1.3)), { sansOmbre: 1, rug: .5, metal: .3 });
+    R.dessine(D.t_sol, M.id(), { rug: .7 }); R.dessine(D.t_mur, M.id(), { mode: 6, rug: .8 }); R.dessine(D.t_led, M.id(), { teinte: rgb('#ffb35c'), lum: 1.7, sansOmbre: 1 });
+    R.dessine(D.ampoules, M.t(0, 7.6, -3.2), { teinte: rgb('#ffd08a'), lum: 4, sansOmbre: 1 });
+    for (const p of ar.plateformes) { const x = (p.x0 + p.x1) / 2, l = (p.x1 - p.x0) / 3.7; R.dessine(D.t_bois, M.suite(M.t(x, p.y, 0), M.s(l, 1, 1)), { rug: .6 }); for (const k of [-1.5, 1.5]) R.dessine(D.t_pied, M.suite(M.t(x + k * l, 0, -1), M.s(1, p.y - .2, 1)), { rug: .4, metal: .5 }); }
+    return;
+  }
   R.dessine(D.mur, M.id(), { mode: 2 }); R.dessine(D.tapis, M.t(0, -7.6, 0), { mode: 1 });
   const im = M.suite(M.t(-22, -7.6, -19), M.ry(.35)); R.dessine(D.imprimante, im, { rug: .4, metal: .25, sansOmbre: 1 });
-  R.dessine(K.turbo.corps, M.suite(im, M.t(0, 2.35, 0), M.s(2.3)), { teinte: [260, 1.3, .05], rug: .35, sansOmbre: 1, couches: 1 }); R.dessine(D.cube, M.suite(im, M.t(4.6, 1, 6.1), M.s(2.9, .6, .02)), { teinte: rgb(VERT), lum: .8 });
+  R.dessine(K.turbo.corps, M.suite(im, M.t(0, 2.35, 0), M.s(2.3)), { teinte: [1, .11, .02], rug: .35, sansOmbre: 1, couches: 1 }); R.dessine(D.cube, M.suite(im, M.t(4.6, 1, 6.1), M.s(2.9, .6, .02)), { teinte: rgb(VERT), lum: .8 });
   const ec = M.suite(M.t(23, 2.6, -21), M.ry(-.4)); R.dessine(D.ecran, ec, { rug: .35, sansOmbre: 1 }); R.dessine(D.dalle, ec, { teinte: rgb('#0428a8'), lum: .3, sansOmbre: 1 }); R.dessine(CODE, ec, { lum: .75, sansOmbre: 1 }); if (t % 1.1 < .6) R.dessine(D.cube, M.suite(ec, M.t(-8.2, -3.5, .46), M.s(.7, .16, .01)), { teinte: rgb(VERT), lum: 1.6 });
   [[13.5, 0, VERT], [13.8, 2, ROSE], [13.4, 4, ORAN]].forEach(([x, y, c]) => { const m = M.suite(M.t(x, -7.6 + y, -13), M.s(1.0)); R.dessine(D.bobine, m, o); R.dessine(D.fil, m, { teinte: rgb(c).map(v => v * .75 + .01), rug: .3, sansOmbre: 1 }); });
   R.dessine(D.sol, M.id(), { mode: 4, rug: .3 }); R.dessine(D.socle, M.id(), { rug: .42, metal: .5 }); R.dessine(D.led, M.id(), { teinte: rgb('#2a5bff'), lum: 2.6, sansOmbre: 1 }); R.dessine(D.pixels, M.id(), { teinte: rgb('#5f86ff'), lum: .9, sansOmbre: 1 });
-  if (ecran === 'jeu') ARENE.plateformes.forEach((p, i) => { const x = (p.x0 + p.x1) / 2; R.dessine(D.plateau, M.t(x, p.y, 0), { mode: 4, rug: .3 }); R.dessine(D.lame, M.t(x, p.y, 0), { teinte: rgb(TRIO[i]), lum: 2, sansOmbre: 1 }); R.dessine(D.bras, M.suite(M.t(x, p.y / 2 - .15, -2.2), M.s(1, p.y, 1)), { metal: .7, rug: .35 }); R.dessine(D.bras, M.suite(M.t(x, p.y - .3, -1.7), M.rx(Math.PI / 2), M.s(1, 1.1, 1)), { metal: .7, rug: .35 }); });
+  if (ar) ar.plateformes.forEach((p, i) => { const x = (p.x0 + p.x1) / 2; R.dessine(D.plateau, M.t(x, p.y, 0), { mode: 4, rug: .3 }); R.dessine(D.lame, M.t(x, p.y, 0), { teinte: rgb(TRIO[i]), lum: 2, sansOmbre: 1 }); R.dessine(D.bras, M.suite(M.t(x, p.y / 2 - .15, -2.2), M.s(1, p.y, 1)), { metal: .7, rug: .35 }); R.dessine(D.bras, M.suite(M.t(x, p.y - .3, -1.7), M.rx(Math.PI / 2), M.s(1, 1.1, 1)), { metal: .7, rug: .35 }); });
   for (const q of PIX) R.dessine(D.cube, M.suite(M.t(q.x, q.y + Math.sin(t * .35 + q.p) * .7, q.z), M.s(q.s * 2, q.s * 2, .02)), { teinte: rgb('#3d68ff'), lum: .7, alpha: .22 + .1 * Math.sin(t * .5 + q.p) });
 }
 
@@ -108,16 +141,16 @@ addEventListener('keydown', e => {
   if (e.code === 'Escape') { if ($('touches').classList.contains('on')) $('touches').classList.remove('on'); else if (enPause) pause(false); else if (ecran === 'choix') va('titre'); }
   if (ecran === 'choix' && e.code.startsWith('Arrow') && document.activeElement.classList.contains('case')) { const l = [...$('grille').children], c = getComputedStyle($('grille')).gridTemplateColumns.split(' ').length, i = l.indexOf(document.activeElement) + ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -c, ArrowDown: c })[e.code]; if (l[i]) { l[i].focus(); e.preventDefault(); } }
 });
-addEventListener('keyup', e => bas.delete(e.code)); addEventListener('blur', () => { bas.clear(); if (ecran === 'jeu' && !enPause && sim && !sim.fini) pause(true); }); addEventListener('pointerdown', audio);
+addEventListener('keyup', e => bas.delete(e.code)); addEventListener('blur', () => { bas.clear(); if (ecran === 'jeu' && !enPause && sim && !sim.fini && !net) pause(true); }); addEventListener('pointerdown', audio);
 
 // ---------- Portraits et grille
-function portrait(type, o, w = 200, h = 170) {
+function portrait(type, couleur, w = 200, h = 170) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const pw = cv.width, ph = cv.height; cv.width = w * 2; cv.height = h * 2; R.vide();
-  CANARDS.dessiner(R, K, type, { i: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, dir: 1, sol: true, etat: 'libre', t: 0, lacet: K[type].lacet - .1 }, .3, { sil: o.sil, });
+  CANARDS.dessiner(R, K, type, { i: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, dir: 1, sol: true, etat: 'libre', t: 0, couleur, lacet: K[type].lacet - .1 }, .3, {});
   R.rendre({ oeil: [.1, 1.7, 9], cible: [.1, .98, 0], fov: .25, ombre: 4, simple: 1 }, 0, w * 2, h * 2); c.getContext('2d').drawImage(cv, 0, 0, w, h); cv.width = pw; cv.height = ph; return c;
 }
-const TYPES = Object.keys(FICHES), PORT = {}; for (const t of TYPES) PORT[t] = portrait(t, {});
-const copie = t => { const c = document.createElement('canvas'), s = PORT[t]; c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s, 0, 0); return c; };
+const TYPES = Object.keys(FICHES), PORT = {}; for (const t of TYPES) PORT[t] = [0, 1, 2].map(k => portrait(t, k));
+const copie = (t, k = 0) => { const c = document.createElement('canvas'), s = PORT[t][k]; c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s, 0, 0); return c; };
 const NB = 24;
 for (let i = 0; i < NB; i++) {
   const b = document.createElement('button'), t = TYPES[i]; b.className = 'case ' + (t ? 'ok' : 'non');
@@ -130,53 +163,76 @@ for (let i = 0; i < NB; i++) {
 }
 
 // ---------- Menus
-let ecran = 'titre', mode = 'solo', places = [], actif = 0, vu = 'pixel', reg = { niveau: 1, vies: 3 }, sim = null, ias = [], enPause = false;
+let ecran = 'titre', mode = 'solo', places = [], actif = 0, vu = 'pixel', reg = { niveau: 1, vies: 3, format: '1v1', arene: 'hasard' }, coulPref = {}; try { coulPref = JSON.parse(localStorage.getItem('ccc-couleurs')) || {}; } catch (e) {}
+const nv = p => p.niveau ? ' · Nv ' + p.niveau : '';
+let net = null, sim = null, ias = [], enPause = false;
 const coulDe = i => places[i] ? places[i].c : i;
 const MODES = {
   solo: () => [{ nom: 'Toi', type: 'pixel', c: 0, h: 0 }, { nom: 'Ordinateur', type: 'kubik', c: 1 }],
-  equipe: () => [{ nom: 'Toi', type: 'pixel', c: 0, h: 0, eq: 0 }, { nom: 'Coéquipier', type: 'turbo', c: 2, eq: 0 }, { nom: 'Adversaire 1', type: 'kubik', c: 1, eq: 1 }, { nom: 'Adversaire 2', type: 'turbo', c: 3, eq: 1 }],
+  equipe: () => [{ nom: 'Toi', type: 'pixel', c: 0, h: 0, eq: 0 }, { nom: 'Coéquipier', type: 'turbo', c: 3, eq: 0 }, { nom: 'Adversaire 1', type: 'kubik', c: 1, eq: 1 }, { nom: 'Adversaire 2', type: 'turbo', c: 2, eq: 1 }],
   duo: () => [{ nom: 'Joueur 1', type: 'pixel', c: 0, h: 0 }, { nom: 'Joueur 2', type: 'turbo', c: 1, h: 1 }],
+  ligne: () => [{ nom: 'Toi', type: 'pixel', c: 0, h: 0 }],
   libre: () => [{ nom: 'Toi', type: 'pixel', c: 0, h: 0 }, { nom: 'Cible', type: 'kubik', c: 1 }],
 };
 function va(e) {
-  ecran = e; for (const s of ['titre', 'choix', 'resultat', 'pause', 'touches']) $(s).classList.toggle('on', s === e); $('hud').classList.toggle('on', e === 'jeu'); $('aide').classList.toggle('on', e === 'jeu' && mode !== 'duo' && (mode === 'libre' || !connu)); $('pauseB').hidden = e !== 'jeu'; enPause = false; bas.clear(); $('outils').style.visibility = '';
+  ecran = e; for (const s of ['titre', 'choix', 'resultat', 'pause', 'touches', 'compte', 'code', 'profil', 'attente']) $(s).classList.toggle('on', s === e); $('hud').classList.toggle('on', e === 'jeu'); $('noms').hidden = e !== 'jeu' || !net; $('aide').classList.toggle('on', e === 'jeu' && mode !== 'duo' && (mode === 'libre' || !connu)); if ($('puce').textContent) $('puce').hidden = e !== 'titre' && e !== 'choix'; $('pauseB').hidden = e !== 'jeu'; enPause = false; bas.clear(); $('outils').style.visibility = '';
   if (e === 'choix') { dessinePlaces(); vu = places[actif].type; fiche(); $('grille').children[TYPES.indexOf(vu)].focus({ preventScroll: true }); }
 }
 function fiche() {
   const f = FICHES[vu], n = ['Vitesse', 'Puissance', 'Distance'];
   $('ficheIn').innerHTML = `<h3>${f.nom}<i>_</i></h3><p>${f.style}.</p>` + n.map((x, i) => `<div class="jauge">${x}<span style="--v:${f.stats[i]}"></span></div>`).join('') + '<div id="coups">' + [['N', 'Spécial'], ['C', '+ côté'], ['H', '+ haut'], ['B', '+ bas']].map(([k, l]) => `<div><kbd>${l}</kbd>${f.spe[k].nom}</div>`).join('') + '</div>';
+  const p = places[actif], d = document.createElement('div'); d.id = 'teintes'; d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Couleur');
+  f.couleurs.forEach(([n, h], k) => { const b = document.createElement('button'); b.style.setProperty('--t', h); b.textContent = n; b.setAttribute('aria-pressed', k === (vu === p.type ? p.couleur : coulPref[vu] || 0)); b.onclick = () => { p.type = vu; p.couleur = k; if (p.h === 0) { coulPref[vu] = k; try { localStorage.setItem('ccc-couleurs', JSON.stringify(coulPref)); } catch (e) {} } coin(HAUT[vu]); dessinePlaces(); fiche(); $('teintes').children[k].focus({ preventScroll: true }); }; d.append(b); });
+  $('ficheIn').insertBefore(d, $('ficheIn').children[2]);
 }
 function dessinePlaces() {
-  const z = $('places'); z.textContent = '';
-  places.forEach((p, i) => { const b = document.createElement('button'); b.className = 'place' + (i === actif ? ' on' : ''); b.style.setProperty('--c', COUL[p.c]); b.append(copie(p.type)); const d = document.createElement('span'); d.innerHTML = `<small>${p.nom}</small><b>${FICHES[p.type].nom}</b>`; b.append(d); b.onclick = () => { actif = i; vu = p.type; dessinePlaces(); fiche(); }; z.append(b); });
-  const s = (id, l, v, o) => { const d = document.createElement('label'); d.className = 'regl'; d.append(l); const e = document.createElement('select'); e.id = id; for (const [k, t] of o) e.add(new Option(t, k, false, +k === v)); e.onchange = () => { reg[id] = +e.value; }; d.append(e); z.append(d); };
+  const z = $('places'); z.textContent = ''; places.forEach((p, i) => { if (p.couleur === undefined) p.couleur = p.h === 0 ? coulPref[p.type] || 0 : 0; const pris = places.slice(0, i).filter(q => q.type === p.type).map(q => q.couleur); for (let k = 0; k < 3 && pris.includes(p.couleur) && i !== actif; k++) p.couleur = (p.couleur + 1) % 3; });
+  places.forEach((p, i) => { const b = document.createElement('button'); b.className = 'place' + (i === actif ? ' on' : ''); b.style.setProperty('--c', COUL[p.c]); b.append(copie(p.type, p.couleur)); const d = document.createElement('span'); d.innerHTML = '<small></small><b></b>'; d.firstChild.textContent = p.nom + nv(p); d.lastChild.textContent = FICHES[p.type].nom; b.append(d); b.onclick = () => { actif = i; vu = p.type; dessinePlaces(); fiche(); }; z.append(b); });
+  const s = (id, l, v, o) => { const d = document.createElement('label'); d.className = 'regl'; d.append(l); const e = document.createElement('select'); e.id = id; for (const [k, t] of o) e.add(new Option(t, k, false, k == v)); e.onchange = () => { reg[id] = /^\d+$/.test(e.value) ? +e.value : e.value; if (id === 'arene') cam = null; }; d.append(e); z.append(d); };
   if (mode === 'solo' || mode === 'equipe') s('niveau', 'Niveau', reg.niveau, [[1, 'Facile'], [2, 'Moyen'], [3, 'Costaud']]);
-  if (mode !== 'libre') s('vies', 'Vies', reg.vies, [[1, '1'], [3, '3'], [5, '5']]);
-  const g = document.createElement('button'); g.className = 'b fort'; g.id = 'go'; g.textContent = 'Au combat'; g.onclick = demarrer; z.append(g);
+  if (mode === 'ligne') s('format', 'Format', reg.format, [['1v1', '1 contre 1'], ['2v2', '2 contre 2']]);
+  if (mode !== 'ligne') s('arene', 'Arène', reg.arene, [['hasard', 'Au hasard'], ['table', 'Table du coding club'], ['serveurs', 'Salle des serveurs'], ['toit', 'Toit du campus']]);
+  if (mode !== 'libre' && mode !== 'ligne') s('vies', 'Vies', reg.vies, [[1, '1'], [3, '3'], [5, '5']]);
+  const g = document.createElement('button'); g.className = 'b fort'; g.id = 'go'; g.textContent = mode === 'ligne' ? 'Chercher un combat' : 'Au combat'; g.onclick = mode === 'ligne' ? () => ENLIGNE.chercher(reg.format, places[0].type, places[0].couleur) : demarrer; z.append(g);
   document.querySelectorAll('.case.ok').forEach(c => { const p = places[actif].type === c.dataset.t; c.classList.toggle('pris', p); c.style.setProperty('--c', COUL[places[actif].c]); });
 }
-function choisir(t) { places[actif].type = t; vu = t; coin(HAUT[t]); if (actif < places.length - 1) actif++; dessinePlaces(); fiche(); if (actif === places.length - 1) $('go').focus({ preventScroll: true }); }
+function choisir(t) { if (places[actif].type !== t) { places[actif].type = t; places[actif].couleur = undefined; } vu = t; coin(HAUT[t]); if (actif < places.length - 1) actif++; dessinePlaces(); fiche(); if (actif === places.length - 1) $('go').focus({ preventScroll: true }); }
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { mode = b.dataset.mode; places = MODES[mode](); actif = 0; coin(1); va('choix'); });
+// Combat en ligne : mêmes règles, mais c'est le serveur qui arbitre
+function demarrerEnLigne(o, c) {
+  // ton équipe en vert et bleu, l'autre en orange et rose
+  const mien = o.joueurs[o.moi].equipe, reste = { true: [3], false: [1, 2] }, cou = o.joueurs.map((j, i) => i === o.moi ? 0 : reste[j.equipe === mien].shift());
+  net = c; sim = c.sim; places = o.joueurs.map((j, i) => ({ nom: j.pseudo, niveau: j.niveau, couleur: j.couleur, type: j.type, eq: j.equipe, c: cou[i], h: i === o.moi ? 0 : undefined })); ias = [];
+  preparer(); coin(1.2); bulle(ARENES[sim.arene].nom);
+}
 function demarrer() {
+  net = null; const arene = reg.arene === 'hasard' ? CLES[Math.random() * CLES.length | 0] : reg.arene;
   const deps = mode === 'equipe' ? [0, 2, 1, 3] : [0, 1];
-  sim = COMBAT.creer({ joueurs: places.map((p, i) => ({ type: p.type, equipe: p.eq === undefined ? i : p.eq })), departs: deps, vies: reg.vies, graine: Date.now() & 0xffffff, entrainement: mode === 'libre', compte: mode === 'libre' ? 1 : 181 });
-  ias = places.map((p, i) => p.h !== undefined ? null : COMBAT.creerIA(mode === 'libre' ? 0 : reg.niveau, Date.now() + i * 991)); fx = []; ralenti = 0; cam = null; lu.clear();
-  $('hud').innerHTML = ''; places.forEach((p, i) => { const d = document.createElement('div'); d.className = 'pv'; d.style.setProperty('--c', COUL[p.c]); d.append(copie(p.type)); const s = document.createElement('div'); s.innerHTML = `<em>${p.nom}</em><span class="gros"></span><div class="vies"></div>`; d.append(s); $('hud').append(d); });
+  sim = COMBAT.creer({ joueurs: places.map((p, i) => ({ type: p.type, equipe: p.eq === undefined ? i : p.eq })), departs: deps, arene, vies: reg.vies, graine: Date.now() & 0xffffff, entrainement: mode === 'libre', compte: mode === 'libre' ? 1 : 181 });
+  ias = places.map((p, i) => p.h !== undefined ? null : COMBAT.creerIA(mode === 'libre' ? 0 : reg.niveau, Date.now() + i * 991));
+  preparer();
+}
+function preparer() {
+  fx = []; ralenti = 0; cam = null; lu.clear();
+  $('hud').innerHTML = ''; places.forEach((p, i) => { const d = document.createElement('div'); d.className = 'pv'; d.style.setProperty('--c', COUL[p.c]); d.style.order = p.c === 0 ? 0 : p.c === 3 ? 1 : 2; if (places.length > 2 && p.c === 1) d.style.marginLeft = '26px'; d.append(copie(p.type, p.couleur)); const s = document.createElement('div'); s.innerHTML = '<em></em><span class="gros"></span><div class="vies"></div>'; s.firstChild.textContent = p.nom + nv(p); d.append(s); $('hud').append(d); });
+  $('noms').textContent = ''; if (net) places.forEach(p => { const b = document.createElement('b'), i = document.createElement('i'); i.textContent = p.niveau; b.style.setProperty('--c', COUL[p.c]); b.append(i, p.nom); $('noms').append(b); });
   $('aide').innerHTML = [['Z Q S D', 'ou flèches : bouger'], ['Espace', 'sauter (2 fois)'], ['J', 'attaque'], ['K', 'spécial'], ['L', 'coup chargé'], ['Maj', 'bouclier'], ['Z + K', 'revenir dans l’arène']].map(([k, t]) => `<span><kbd>${k}</kbd>${t}</span>`).join('');
   va('jeu'); document.activeElement.blur();
 }
-function pause(o) { if (ecran !== 'jeu') return; enPause = o; $('pause').classList.toggle('on', o); bas.clear(); lu.clear(); if (o) $('reprendre').focus(); else document.activeElement.blur(); }
+function pause(o) { if (ecran !== 'jeu') return; enPause = o; $('pause').classList.toggle('on', o); $('pauseT').textContent = net ? 'Le combat continue' : 'Pause'; $('changerP').hidden = !!net; $('menuP').textContent = net ? 'Abandonner' : 'Menu'; bas.clear(); lu.clear(); if (o) $('reprendre').focus(); else document.activeElement.blur(); }
 // l'aide aux touches reste affichée jusqu'à la fin du premier combat
 let connu = false; try { connu = localStorage.getItem('ccc-connu') === 'oui'; } catch (e) {}
-function resultat() {
+function resultat(parti, gain) {
   connu = true; try { localStorage.setItem('ccc-connu', 'oui'); } catch (e) {}
   const g = sim.gagnant, eq = sim.f.filter(f => f.eq === g), moi = places.findIndex(p => p.h === 0);
   $('resT').textContent = g < 0 ? 'Égalité' : mode === 'duo' ? places[eq[0].i].nom + ' gagne' : sim.f[moi].eq === g ? 'Victoire' : 'Défaite';
-  $('scores').innerHTML = sim.f.map(f => `<div><span>${places[f.i].nom} · ${FICHES[f.type].nom}</span><b>${f.ko} éjection${f.ko > 1 ? 's' : ''}</b></div>`).join('');
+  $('scores').textContent = ''; for (const f of sim.f) { const d = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = places[f.i].nom + nv(places[f.i]) + ' · ' + FICHES[f.type].nom; b.textContent = parti && parti[f.i] ? 'parti' : f.ko + ' éjection' + (f.ko > 1 ? 's' : ''); d.append(a, b); $('scores').append(d); }
+  $('rejouer').textContent = net ? 'Autre combat' : 'Revanche'; $('resC').hidden = !net; if (net) { const c = ENLIGNE.compte(); $('resC').textContent = `${c.victoires} victoire${c.victoires > 1 ? 's' : ''} sur ${c.combats} combat${c.combats > 1 ? 's' : ''}, sauvegardé${c.combats > 1 ? 's' : ''} sur ton compte.`; ENLIGNE.jauge($('resN'), gain); } $('resN').hidden = !net;
   va('resultat'); $('rejouer').focus(); fx = []; for (let i = 0; i < 4; i++) coin(1 + i * .18, i * .16);
 }
-$('retourTitre').onclick = $('menuR').onclick = $('menuP').onclick = () => { sim = null; va('titre'); };
-$('rejouer').onclick = demarrer; $('changer').onclick = $('changerP').onclick = () => { sim = null; actif = 0; va('choix'); };
+$('retourTitre').onclick = $('menuR').onclick = $('menuP').onclick = () => { if (net && ecran === 'jeu') ENLIGNE.quitter(); net = null; sim = null; va('titre'); };
+$('rejouer').onclick = () => { if (net) { const p = places.find(p => p.h === 0), t = p.type; net = null; sim = null; places = MODES.ligne(); Object.assign(places[0], { type: t, couleur: coulPref[t] || 0, niveau: ENLIGNE.compte().niveau }); ENLIGNE.chercher(reg.format, t, places[0].couleur); } else demarrer(); };
+$('changer').onclick = $('changerP').onclick = () => { if (net) { if (ecran === 'jeu') ENLIGNE.quitter(); const t = places.find(p => p.h === 0).type; places = MODES.ligne(); Object.assign(places[0], { type: t, niveau: ENLIGNE.compte().niveau }); net = null; } sim = null; actif = 0; va('choix'); };
 $('pauseB').onclick = () => pause(true); $('reprendre').onclick = () => pause(false);
 $('ouvreTouches').onclick = $('touchesP').onclick = () => { $('touches').classList.add('on'); $('fermeTouches').focus(); }; $('fermeTouches').onclick = () => $('touches').classList.remove('on');
 const majSon = () => { $('son').textContent = 'Son : ' + (son ? 'oui' : 'non'); $('son').setAttribute('aria-pressed', son); if (sortie) sortie.gain.value = son ? .5 : 0; }; majSon();
@@ -189,7 +245,7 @@ function dessineCombat(t) {
   for (const f of sim.f) {
     if (f.etat === 'elimine' || (f.etat === 'retour' && f.t < 60)) continue;
     const c = rgb(COUL[coulDe(f.i)]), cl = f.inv > 0 && f.etat !== 'roulade' && f.etat !== 'esquive' && (f.t >> 2) % 2 ? .35 : 0, o = { flash: f.gel && f.etat === 'touche' ? .75 : f.charge ? .25 + .25 * Math.sin(t * 40) : cl };
-    if (sim.f.some(q => q.i < f.i && q.type === f.type)) o.double = 1;
+    f.couleur = places[f.i].couleur;
     const C = f.etat === 'coup' ? COMBAT.donnees(f) : null, moi = places[f.i].h !== undefined;
     if (f.invisible > 0) o.alpha = moi ? .35 : .08; if (C && C.fantome && f.t >= C.fantome[0] && f.t <= C.fantome[1]) o.alpha = .55; if (C && C.teleport && f.t > C.teleport.f - 3 && f.t < C.teleport.f + 4) continue;
     CANARDS.dessiner(R, K, f.type, f, t, o);
@@ -201,7 +257,7 @@ function dessineCombat(t) {
     if (f.etat === 'touche' && Math.hypot(f.rx, f.ry) > .3 && !f.gel && Math.random() < .8) part(1, f.x, f.y + .8, () => ({ me: D.boule, s: .5, s1: .05, d: 22, c: rgb(DRIFT), z: -.2 }));
     if (f.etat === 'brise') for (let i = 0; i < 3; i++) { const a = t * 5 + i * 2.1; R.dessine(D.cube, M.suite(M.t(f.x + Math.cos(a) * .7, f.y + 2.2, Math.sin(a) * .7), M.s(.17)), { teinte: rgb(TRIO[i]), lum: 1.6, sansOmbre: 1 }); }
     // repère au-dessus du joueur
-    if (moi) R.dessine(D.cube, M.suite(M.t(f.x, f.y + 2.65 + Math.sin(t * 5) * .06, 0), M.rz(Math.PI / 4), M.s(.24, .24, .06)), { teinte: c, lum: 1.2, sansOmbre: 1 });
+    if (moi && !net) R.dessine(D.cube, M.suite(M.t(f.x, f.y + 2.65 + Math.sin(t * 5) * .06, 0), M.rz(Math.PI / 4), M.s(.24, .24, .06)), { teinte: c, lum: 1.2, sansOmbre: 1 });
   }
   for (const p of sim.tirs) {
     if (p.type === 'laser') { R.dessine(D.cube, M.suite(M.t(p.x, p.y, .2), M.s(1.7, .16, .16)), { teinte: rgb(ROSE), lum: 2.6, sansOmbre: 1 }); R.dessine(D.cube, M.suite(M.t(p.x, p.y, .3), M.s(1.5, .07, .1)), { teinte: [1, 1, 1], lum: 3.5, sansOmbre: 1 }); }
@@ -211,15 +267,15 @@ function dessineCombat(t) {
 }
 function camera(dt, asp) {
   let c;
-  if (ecran === 'titre') { const a = asp < 1; c = { oeil: [a ? 1.5 : -.9 * asp, 1.75, a ? 21 : 11.6], cible: [a ? .8 : -.68 * asp, a ? .5 : 1.2, 0], fov: .55 }; }
+  if (ecran === 'titre' || !['choix', 'resultat', 'jeu'].includes(ecran)) { const a = asp < 1; c = { oeil: [a ? 1.5 : -.9 * asp, 1.75, a ? 21 : 11.6], cible: [a ? .8 : -.68 * asp, a ? .5 : 1.2, 0], fov: .55 }; }
   else if (ecran === 'choix') c = asp < 1.1 ? { oeil: [0, 2, 30], cible: [0, 9, 0], fov: .5 } : { oeil: [-1.2 * asp / 1.7, 1.2, 9.5], cible: [-1.2 * asp / 1.7, -.05, 0], fov: .5 };
   else if (ecran === 'resultat') c = { oeil: [-1.5, 1.6, 10], cible: [-1.5, 1.25, 0], fov: .5 };
   else {
-    let x0 = 99, x1 = -99, y0 = 99, y1 = -99; for (const f of sim.f) { if (f.etat === 'elimine') continue; const x = f.etat === 'retour' && f.t < 60 ? 0 : COMBAT.clamp(f.x, -16, 16), y = f.etat === 'retour' ? 8 : COMBAT.clamp(f.y, -6, 13); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 2); }
+    let x0 = 99, x1 = -99, y0 = 99, y1 = -99; for (const f of sim.f) { if (f.etat === 'elimine') continue; const x = f.etat === 'retour' && f.t < 60 ? 0 : COMBAT.clamp(f.x, -ARENES[sim.arene].mort.x + 3, ARENES[sim.arene].mort.x - 3), y = f.etat === 'retour' ? 8 : COMBAT.clamp(f.y, -6, 13); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 2); }
     const w = x1 - x0 + 8, h = y1 - y0 + 5.2, d = Math.max(15.5, h / (2 * Math.tan(.275)), w / asp / (2 * Math.tan(.275))), cx = (x0 + x1) / 2 * .9, cy = (y0 + y1) / 2 * .85 + .25; const v = d * .055; c = { oeil: [cx, cy + d * .13 - v, d], cible: [cx, cy - v, 0], fov: .55 };
   }
-  c.brume = [.004, .012, .085]; c.ombre = ecran === 'jeu' ? 17 : 8;
-  if (!cam || cam.e !== ecran) { cam = c; cam.e = ecran; } else { const k = 1 - Math.exp(-dt * 6); for (const q of ['oeil', 'cible']) cam[q] = cam[q].map((v, i) => v + (c[q][i] - v) * k); cam.fov = c.fov; cam.ombre = c.ombre; cam.brume = c.brume; }
+  c.ombre = ecran === 'jeu' ? 17 : 8;
+  if (!cam || cam.e !== ecran) { cam = c; cam.e = ecran; } else { const k = 1 - Math.exp(-dt * 6); for (const q of ['oeil', 'cible']) cam[q] = cam[q].map((v, i) => v + (c[q][i] - v) * k); cam.fov = c.fov; cam.ombre = c.ombre; }
   const r = Object.assign({}, cam); if (tremble > .01 && !calme) { const a = alea(tremble), b = alea(tremble); r.oeil = [cam.oeil[0] + a, cam.oeil[1] + b, cam.oeil[2]]; r.cible = [cam.cible[0] + a, cam.cible[1] + b, 0]; } tremble *= Math.exp(-dt * 7); return r;
 }
 let qual = 1, lents = 0;
@@ -228,21 +284,30 @@ function image(n) {
   let dt = Math.min(.1, (n - av) / 1000); av = n; const t = n / 1000; musique();
   if (dt > .03 && dt < .1) { if (++lents > 90 && qual > .6) { qual -= .15; lents = 0; } } else if (lents > 0) lents--;
   const dpr = Math.min(devicePixelRatio || 1, 2) * qual, w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-  if (ecran === 'jeu' && sim && !enPause) {
+  if (ecran === 'jeu' && sim && (!enPause || net)) {
     let v = 1; if (ralenti > 0) { ralenti--; v = .3; }
-    reste += dt * 60 * v; let k = 0;
-    while (reste >= 1 && k++ < 6) { reste--; const e = places.map((p, i) => p.h === undefined ? ias[i](sim, i) : lire(mode === 'duo' ? DUO[p.h] : SEUL)); lu.clear(); COMBAT.tick(sim, e); effets(sim.ev); }
-    if (k > 6) reste = 0; majHud();
-    if (sim.fini > 95) { resultat(); }
+    reste += dt * 60 * (net ? net.vitesse : v); let k = 0;
+    while (reste >= 1 && k++ < (net ? 12 : 6)) { reste--; if (net) { effets(net.tour(enPause ? 0 : lire(SEUL))); lu.clear(); continue; } const e = places.map((p, i) => p.h === undefined ? ias[i](sim, i) : lire(mode === 'duo' ? DUO[p.h] : SEUL)); lu.clear(); COMBAT.tick(sim, e); effets(sim.ev); }
+    if (k > (net ? 12 : 6)) reste = 0; majHud();
+    if (sim.fini > 95 && !net) { resultat(); }
   }
-  decor(t); dessineFx(enPause ? 0 : dt * 60);
-  const vitrine = (ty, x, etat, dir, i, lacet, z) => CANARDS.dessiner(R, K, ty, { i, x, y: 0, z: z || 0, vx: 0, vy: 0, dir, sol: true, etat, t: 0, lacet }, t, {});
-  if (ecran === 'titre') { vitrine('pixel', -.7, 'libre', 1, 0, -1.2, .7); vitrine('kubik', 1.05, 'libre', 1, 1, -1.3, -.5); vitrine('turbo', 2.75, 'libre', -1, 2, Math.PI + .85, .9); }
-  else if (ecran === 'choix') vitrine(vu, cam ? (innerWidth / innerHeight) * 1.05 - .2 : 1.6, 'libre', 1, 0, -1.05 + Math.sin(t * .8) * .45);
-  else if (ecran === 'resultat' && sim) { const g = sim.f.filter(f => f.eq === sim.gagnant); g.forEach((f, i) => vitrine(f.type, (g.length > 1 ? -.7 : .6) + i * 2.2, 'salutFin', 1, i, -.95)); }
+  const monde = ecran === 'jeu' && sim ? CLES.indexOf(sim.arene) : ecran === 'choix' && ARENES[reg.arene] && mode !== 'ligne' ? CLES.indexOf(reg.arene) : 0;
+  decor(t, monde, ecran === 'jeu' && sim ? COMBAT.arene(sim) : monde ? { plateformes: [] } : null); dessineFx(enPause ? 0 : dt * 60);
+  const vitrine = (ty, x, etat, dir, i, lacet, z, couleur) => CANARDS.dessiner(R, K, ty, { i, couleur, x, y: 0, z: z || 0, vx: 0, vy: 0, dir, sol: true, etat, t: 0, lacet }, t, {});
+  if (!['choix', 'resultat', 'jeu'].includes(ecran)) { vitrine('pixel', -.7, 'libre', 1, 0, -1.2, .7); vitrine('kubik', 1.05, 'libre', 1, 1, -1.3, -.5); vitrine('turbo', 2.75, 'libre', -1, 2, Math.PI + .85, .9); }
+  else if (ecran === 'choix') vitrine(vu, cam ? (innerWidth / innerHeight) * 1.05 - .2 : 1.6, 'libre', 1, 0, -1.05 + Math.sin(t * .8) * .45, 0, places[actif].type === vu ? places[actif].couleur : coulPref[vu] || 0);
+  else if (ecran === 'resultat' && sim) { const g = sim.f.filter(f => f.eq === sim.gagnant); g.forEach((f, i) => vitrine(f.type, (g.length > 1 ? -.7 : .6) + i * 2.2, 'salutFin', 1, i, -.95, 0, places[f.i].couleur)); }
+  else if (sim && net) { const l = sim.f.map(f => [f.x, f.y]); sim.f.forEach((f, i) => { f.x += net.ecarts[i][0]; f.y += net.ecarts[i][1]; }); dessineCombat(t); sim.f.forEach((f, i) => { [f.x, f.y] = l[i]; }); }
   else if (sim) dessineCombat(t);
-  R.rendre(camera(dt, w / h), t, w, h);
+  const vueC = camera(dt, w / h); vueC.monde = monde; R.rendre(vueC, t, w, h);
+  if (net && ecran === 'jeu') sim.f.forEach((f, i) => { const b = $('noms').children[i]; if (!b) return; const cache = f.etat === 'elimine' || (f.etat === 'retour' && f.t < 60) || (f.invisible > 0 && i !== net.moi), [x, y] = R.ecran(f.x + net.ecarts[i][0], f.y + net.ecarts[i][1] + 2.75, 0); b.style.opacity = cache ? 0 : 1; b.style.transform = `translate(${x * innerWidth}px,${y * innerHeight}px) translate(-50%,-100%)`; });
 }
-window.CCC = { sim: () => sim, etat: () => ecran };
+$('enLigne').onclick = () => { coin(1); ENLIGNE.ouvrir(); };
+ENLIGNE.brancher({
+  va, bulle, ecran: () => ecran, mode: () => mode, lancer: demarrerEnLigne,
+  choisirEnLigne: c => { mode = 'ligne'; net = null; sim = null; places = MODES.ligne(); places[0].type = FICHES[c.favori] ? c.favori : 'pixel'; places[0].niveau = c.niveau; coulPref[places[0].type] = c.couleur; actif = 0; va('choix'); },
+  finir: o => { if (ecran === 'jeu') { if (enPause) pause(false); resultat(o.lache, o.gain); } },
+});
+window.CCC = { net: () => net, sim: () => sim, etat: () => ecran };
 requestAnimationFrame(image);
 })();

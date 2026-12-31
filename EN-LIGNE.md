@@ -1,0 +1,62 @@
+# Mode en ligne
+
+Les comptes et les combats en ligne passent par un serveur Cloudflare : https://coin-coin-clash.canards-club.workers.dev. La page GitHub l'utilise aussi.
+
+Après un changement de règles dans `combat.js`, augmenter `VERSION` et mettre à jour les deux adresses.
+
+## Essayer sur ton PC ou en atelier
+
+1. Installe [Node.js](https://nodejs.org) (22.13 ou plus récent).
+2. Double-clique sur `jouer-en-atelier.bat` (ou lance `node serveur/local.mjs`).
+3. Le jeu s'ouvre. Les autres PC du même réseau utilisent l'adresse « sur le réseau » affichée dans la fenêtre noire.
+
+Les comptes sont gardés dans `serveur/donnees.db`, sur ce PC. Sur un réseau partagé, les mots de passe ne sont pas chiffrés pendant l'envoi : réserve ce mode aux essais.
+
+## Mettre en ligne gratuitement (Cloudflare)
+
+Dans un terminal ouvert dans ce dossier :
+
+    npm install
+    npx wrangler login
+    npx wrangler deploy
+
+La dernière commande affiche l'adresse publique du jeu, en `https`. Le serveur y sert le jeu et garde les comptes.
+
+GitHub Pages utilise cette adresse, notée dans `config.js`.
+
+## Ce qui est gardé
+
+Pour chaque compte : pseudo, empreintes du mot de passe et du code de secours, victoires, combats, éjections, points d'expérience, canard et couleur favoris, canards débloqués. Une connexion ouverte garde un jeton pendant 12 heures au plus. Le jeu n'enregistre ni e-mail, ni nom, ni adresse IP. L'adresse IP sert seulement en mémoire, pendant l'heure au plus, à freiner les abus. L'hébergeur, lui, voit passer les adresses IP comme pour tout site web.
+
+Sur Cloudflare, les comptes sont stockés dans l'Union européenne. Cloudflare permet de revenir en arrière sur 30 jours : un compte supprimé disparaît du jeu tout de suite, et de ces sauvegardes au bout de 30 jours.
+
+Un joueur peut supprimer son compte depuis sa fiche.
+
+## Comment ça marche
+
+| Fichier | Rôle |
+|---|---|
+| `serveur/coeur.mjs` | Comptes, file publique, combats arbitrés |
+| `serveur/cloudflare.mjs` | Branchement sur Cloudflare |
+| `serveur/local.mjs` | Branchement sur un PC |
+| `progression.js` | Points, niveaux et titres |
+| `enligne.js` | Écrans de compte et synchronisation côté joueur |
+| `tests/serveur.mjs` | Tests : `npm test` |
+
+Le serveur calcule les combats, donc un joueur ne peut pas s'inventer une victoire.
+
+## Niveaux
+
+Victoire 100 points, participation 40, éjection 15 (5 au plus). Aucun point pour un abandon ou un combat de moins de 20 secondes. Les paliers et les titres sont dans `progression.js`.
+
+## Sécurité
+
+- Mots de passe et codes de secours : PBKDF2-SHA256, 600 000 tours, sel différent par compte.
+- Essais limités par pseudo, par adresse et par connexion ; connexions et messages limités.
+- Serveur de jeu ouvert à ses deux pages uniquement ; en-têtes de protection dans `_headers`.
+- Aucun service tiers appelé par la page : les polices sont dans `polices/`.
+- Aucune dépendance dans le jeu ni dans le serveur (`wrangler` ne sert qu'à la mise en ligne).
+
+Limites connues : deux complices peuvent s'échanger des victoires, un robot peut jouer à la place d'un joueur, et une attaque massive peut épuiser l'offre gratuite jusqu'au lendemain.
+
+**Canard à débloquer :** ajouter `aDebloquer: true` à sa fiche dans `combat.js`. Le serveur refuse alors qu'on le joue sans l'avoir. La façon de l'obtenir (code secret, défi) reste à faire.
