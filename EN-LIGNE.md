@@ -10,7 +10,7 @@ Après un changement de règles dans `combat.js`, augmenter `VERSION` et mettre 
 2. Double-clique sur `jouer-en-atelier.bat` (ou lance `node serveur/local.mjs`).
 3. Le jeu s'ouvre. Les autres PC du même réseau utilisent l'adresse « sur le réseau » affichée dans la fenêtre noire.
 
-Les comptes sont gardés dans `serveur/donnees.db`, sur ce PC. Sur un réseau partagé, les mots de passe ne sont pas chiffrés pendant l'envoi : réserve ce mode aux essais.
+Les comptes sont gardés dans `serveur/donnees.db`, sur ce PC. Sur un réseau partagé, les échanges ne sont pas chiffrés : réserve ce mode aux essais.
 
 ## Mettre en ligne gratuitement (Cloudflare)
 
@@ -39,6 +39,7 @@ Un joueur peut supprimer son compte depuis sa fiche.
 | `serveur/coeur.mjs` | Comptes, file publique, combats arbitrés |
 | `serveur/cloudflare.mjs` | Branchement sur Cloudflare |
 | `serveur/local.mjs` | Branchement sur un PC |
+| `identite.js` | Règles de pseudo, protection du mot de passe |
 | `progression.js` | Points, niveaux et titres |
 | `enligne.js` | Écrans de compte et synchronisation côté joueur |
 | `tests/serveur.mjs` | Tests : `npm test` |
@@ -51,7 +52,8 @@ Victoire 100 points, participation 40, éjection 15 (5 au plus). Aucun point pou
 
 ## Sécurité
 
-- Mots de passe et codes de secours : PBKDF2-SHA256, 600 000 tours, sel différent par compte.
+- Le mot de passe ne quitte pas le PC du joueur : la page en tire une clé (PBKDF2-SHA256, 600 000 tours, voir `identite.js`) et le serveur n'en garde qu'une empreinte salée.
+- Code de secours aléatoire de 16 caractères, gardé sous forme d'empreinte et utilisable une seule fois.
 - Essais limités par pseudo, par adresse et par connexion ; connexions et messages limités.
 - Serveur de jeu ouvert à ses deux pages uniquement ; en-têtes de protection dans `_headers`.
 - Aucun service tiers appelé par la page : les polices sont dans `polices/`.
