@@ -17,7 +17,7 @@ function connecter() {
     const fin = setTimeout(() => p.close(), 8000);
     p.onopen = () => { clearTimeout(fin); prise = p; attente = null; ok(); };
     p.onmessage = e => { if (p === prise) recevoir(JSON.parse(e.data)); };
-    p.onclose = () => { clearTimeout(fin); if (attente && prise !== p) { attente = null; return non(new Error('fermé')); } if (prise === p) { prise = null; const jouait = combat || salon; combat = null; salon = null; const c = compte; compte = null; peindre(); if (jouait || ['attente', 'profil', 'prive', 'salon'].includes(jeu.ecran()) || (c && jeu.mode() === 'ligne')) { jeu.va('titre'); jeu.bulle('Connexion au serveur perdue.'); } } };
+    p.onclose = () => { clearTimeout(fin); if (attente && prise !== p) { attente = null; return non(new Error('fermé')); } if (prise === p) { prise = null; const jouait = combat || salon; combat = null; salon = null; const c = compte; compte = null; peindre(); if (jouait || ['attente', 'profil', 'prive', 'salon', 'classement'].includes(jeu.ecran()) || (c && jeu.mode() === 'ligne')) { jeu.va('titre'); jeu.bulle('Connexion au serveur perdue.'); } } };
   });
 }
 setInterval(() => dire({ t: 'ping' }), 40000);
@@ -33,10 +33,11 @@ function recevoir(o) {
   else if (o.t === 'remplace') { garder(null); compte = null; combat = null; salon = null; const p = prise; prise = null; p.close(); peindre(); jeu.va('titre'); jeu.bulle('Ce compte vient de se connecter ailleurs.'); }
   else if (o.t === 'sorti') { compte = null; salon = null; garder(null); peindre(); jeu.va('titre'); jeu.bulle(o.supprime ? 'Ton compte est supprimé.' : 'Tu es déconnecté.'); }
   else if (o.t === 'file') { $('aTexte').textContent = `${o.attente} joueur${o.attente > 1 ? 's' : ''} sur ${o.besoin}`; $('aNb').textContent = o.enLigne > 1 ? `${o.enLigne} joueurs connectés en ce moment` : 'Tu es la première personne connectée. Invite quelqu’un !'; }
+  else if (o.t === 'classement') { rangs = o; if (jeu.ecran() === 'classement') peindreRangs(); }
   else if (o.t === 'annule') jeu.va('choix');
   else if (o.t === 'match') { combat = new Combat(o); jeu.lancer(o, combat); }
   else if (o.t === 'quitte') { combat = null; if (o.msg) { jeu.va('titre'); jeu.bulle(o.msg); } }
-  else if (o.t === 'fin') { Object.assign(compte, o.compte); peindre(); const c = combat; combat = null; if (c) { c.sim.gagnant = o.gagnant; o.ko.forEach((k, i) => { c.sim.f[i].ko = k; }); jeu.finir(o); } }
+  else if (o.t === 'fin') { Object.assign(compte, o.compte); peindre(); const c = combat; combat = null; if (c) { c.sim.gagnant = o.gagnant; o.ko.forEach((k, i) => { c.sim.f[i].ko = k; }); direRang(o.rang); jeu.finir(o); } }
 }
 
 // ---------- Un combat vu depuis ce PC
@@ -86,6 +87,25 @@ function peindreSalon(avant) {
   if (avant && jeu.ecran() === 'resultat') for (const j of o.joueurs) { const a = avant.joueurs.find(x => x.pseudo === j.pseudo); if (j !== m && j.pret && a && !a.pret) jeu.bulle(j.pseudo + ' veut une revanche !'); }
   if (avant) for (const a of avant.joueurs) if (!o.joueurs.some(j => j.pseudo === a.pseudo) && ['salon', 'resultat'].includes(jeu.ecran())) jeu.bulle(a.pseudo + ' est parti.');
 }
+// ---------- Classement
+let rangs = null, onglet = 'semaine', but = 'jouer';
+const ordinal = n => n === 1 ? '1re' : n + 'e', pts = n => n + (n > 1 ? ' points' : ' point');
+const suivant = d => d ? `Encore ${pts(d.ecart)} pour dépasser ${d.pseudo}.` : 'Personne devant toi. Garde ta place !';
+function voirRangs() { jeu.va('classement'); peindreRangs(); dire({ t: 'classement' }); }
+setInterval(() => { if (jeu && jeu.ecran() === 'classement' && !document.hidden) dire({ t: 'classement' }); }, 10000); // se met à jour tout seul, même projeté au mur
+function peindreRangs() {
+  for (const b of document.querySelectorAll('[data-rang]')) b.setAttribute('aria-pressed', b.dataset.rang === onglet);
+  const z = $('rListe'), sem = onglet === 'semaine', el = (t, k, x) => { const e = document.createElement(t); if (k) e.className = k; if (x !== undefined) e.textContent = x; return e; };
+  $('rRegle').textContent = sem ? 'Tout le monde repart de zéro chaque lundi.' : 'Tous les points gagnés depuis le début.'; $('rPodium').hidden = true; z.textContent = '';
+  if (!rangs) { $('rMoi').textContent = 'Chargement…'; return; } const o = rangs[onglet], moi = o.moi || o.top.find(x => x.moi);
+  const ligne = x => { const l = el('li', 'rl' + (x.moi ? ' moi' : '') + (x.rang < 4 ? ' r' + x.rang : '')), t = el('span'); t.append(el('b', '', x.pseudo + (x.moi ? ' (toi)' : '')), el('small', '', `Nv ${x.niveau}` + (sem ? '' : ` · ${x.victoires} victoire${x.victoires > 1 ? 's' : ''} sur ${x.combats}`))); l.append(el('i', '', x.rang), jeu.portrait(COMBAT.FICHES[x.canard] ? x.canard : 'pixel', x.couleur), t, el('strong', '', pts(x.points))); return l; };
+  z.append(...o.top.map(ligne)); if (o.moi) z.append(el('li', 'rtrou', '…'), ligne(o.moi));
+  $('rMoi').textContent = moi ? `Tu es à la ${ordinal(moi.rang)} place sur ${o.joueurs}. ${suivant(o.devant)}` : o.joueurs ? 'Tu n’es pas encore classé. Joue un combat en ligne pour entrer dans le classement.' : 'Personne n’a encore marqué de points. La première place est à prendre !';
+  if (sem && rangs.podium.length) { $('rPodium').hidden = false; $('rPodium').textContent = 'Dernier podium : ' + rangs.podium.map((p, i) => `${i + 1}. ${p.pseudo} (${p.points})`).join('   '); }
+}
+function direRang(r) {
+  $('resR').textContent = !r || !r.rang ? 'Voir le classement' : (!r.avant ? `Tu entres dans le classement de la semaine à la ${ordinal(r.rang)} place !` : r.rang < r.avant ? `Tu passes de la ${ordinal(r.avant)} à la ${ordinal(r.rang)} place cette semaine !` : `Tu es à la ${ordinal(r.rang)} place cette semaine.`) + ' ' + suivant(r.devant);
+}
 let vue = 'creer';
 const VUES = { creer: ['Créer un compte', 'Créer mon compte'], entrer: ['Se connecter', 'Me connecter'], secours: ['Mot de passe oublié', 'Changer mon mot de passe'] };
 function montrer(v) {
@@ -95,7 +115,7 @@ function montrer(v) {
 }
 const occupe = o => { $('cGo').disabled = o; };
 function ouvrirCompte() { montrer(vue === 'secours' ? 'entrer' : vue); $('cMdp').value = ''; jeu.va('compte'); $('cPseudo').focus(); }
-function choisir() { jeu.choisirEnLigne(compte); }
+function choisir() { if (but === 'classement') { but = 'jouer'; return voirRangs(); } jeu.choisirEnLigne(compte); }
 function peindre() {
   $('puce').hidden = !compte; if (!compte) { $('puce').textContent = ''; return; } $('puce').textContent = compte.pseudo + ' · Nv ' + compte.niveau; $('pNom').textContent = compte.pseudo; jauge($('pN'));
   $('pStats').innerHTML = ''; for (const [l, v] of [['Victoires', compte.victoires], ['Combats', compte.combats], ['Éjections', compte.ejections], ['Canards', compte.canards.length + ' sur 24']]) { const d = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b'); a.textContent = l; b.textContent = v; d.append(a, b); $('pStats').append(d); }
@@ -108,13 +128,17 @@ function jauge(z, gain) {
   i.style.width = (monte ? 0 : avant.dans / avant.besoin * 100) + '%'; setTimeout(() => { i.style.width = c.dans / c.besoin * 100 + '%'; }, 350);
   d.append(l, b, el('small', '', c.suite ? `Prochain titre au niveau ${c.suite.niveau} : ${c.suite.titre}` : 'Tu as le plus haut titre !')); z.append(n, d); z.classList.toggle('monte', !!monte);
 }
-async function ouvrir() {
+async function ouvrir(pour) {
+  but = pour === 'classement' ? pour : 'jouer';
   if (compte && prise) return choisir();
   jeu.bulle('Connexion au serveur…');
   try { await connecter(); } catch (e) { jeu.bulle('Le mode en ligne n’est pas disponible ici pour le moment.'); return; }
   jeu.bulle(''); const j = lireJeton(); if (j) dire({ t: 'jeton', jeton: j }); else ouvrirCompte();
 }
 function brancher(j) {
+  $('ouvreRangs').onclick = $('pRangs').onclick = () => ouvrir('classement'); $('rRetour').onclick = () => jeu.va('titre'); $('rJouer').onclick = () => ouvrir();
+  $('resR').onclick = () => { quitterSalon(); jeu.oublier(); ouvrir('classement'); };
+  document.querySelectorAll('[data-rang]').forEach(b => { b.onclick = () => { onglet = b.dataset.rang; peindreRangs(); }; });
   jeu = j; lireInvite(); addEventListener('hashchange', lireInvite);
   $('vCreer').onclick = () => { $('vErreur').textContent = ''; const c = jeu.canard(); dire({ t: 'salonCreer', format: jeu.format(), arene: $('vArene').value, ...c }); };
   $('vForm').onsubmit = e => { e.preventDefault(); $('vErreur').textContent = ''; rejoindre($('vCode').value); }; $('vRetour').onclick = () => jeu.va('choix');
