@@ -34,7 +34,7 @@ const LIBRES = Object.keys(COMBAT.FICHES).filter(c => !COMBAT.FICHES[c].aDebloqu
 export class Serveur {
   // sql(requete, ...valeurs) renvoie un tableau de lignes
   constructor({ sql, maintenant = () => Date.now() }) {
-    this.sql = sql; this.maintenant = maintenant; this.clients = new Set(); this.file = { '1v1': [], '2v2': [] }; this.matchs = new Set(); this.compteurs = new Map(); this.calculs = 0; this.boucle = null; this.menage = null;
+    this.sql = sql; this.maintenant = maintenant; this.clients = new Set(); this.file = { '1v1': [], '2v2': [] }; this.matchs = new Set(); this.compteurs = new Map(); this.calculs = 0; this.attente = []; this.boucle = null; this.menage = null;
     sql(`CREATE TABLE IF NOT EXISTS comptes (cle TEXT PRIMARY KEY, pseudo TEXT NOT NULL, sel TEXT NOT NULL, mdp TEXT NOT NULL, secours TEXT NOT NULL, victoires INTEGER NOT NULL DEFAULT 0, combats INTEGER NOT NULL DEFAULT 0, ejections INTEGER NOT NULL DEFAULT 0, favori TEXT NOT NULL DEFAULT 'pixel', canards TEXT NOT NULL DEFAULT '[]', xp INTEGER NOT NULL DEFAULT 0, couleur INTEGER NOT NULL DEFAULT 0)`);
     for (const c of ['xp', 'couleur']) if (!sql('PRAGMA table_info(comptes)').some(x => x.name === c)) sql(`ALTER TABLE comptes ADD COLUMN ${c} INTEGER NOT NULL DEFAULT 0`);
     sql(`CREATE TABLE IF NOT EXISTS sessions (jeton TEXT PRIMARY KEY, cle TEXT NOT NULL, fin INTEGER NOT NULL)`);
@@ -51,7 +51,10 @@ export class Serveur {
   // au plus max fois par période ; ajouter = 0 pour seulement vérifier
   quota(cle, max, minutes, ajouter = 1) { const m = this.maintenant(); let q = this.compteurs.get(cle); if (!q || q.fin < m) this.compteurs.set(cle, q = { n: 0, fin: m + minutes * 60e3 }); if (q.n >= max) throw new Refus(`Trop d’essais. Réessaie dans ${Math.ceil((q.fin - m) / 60e3)} min.`); q.n += ajouter; }
   // les calculs de mot de passe sont lents exprès : on limite qui peut en demander
-  async calculer(c, f) { if (++c.essais > 25) { c.prise.fermer(); c.parti(); throw new Refus('Trop d’essais.'); } this.quota('ip ' + c.ip, 150, 10); if (this.calculs >= 12) throw new Refus('Beaucoup de monde se connecte. Réessaie dans quelques secondes.'); this.calculs++; try { return await f(); } finally { this.calculs--; } }
+  async calculer(c, f) { if (++c.essais > 25) { c.prise.fermer(); c.parti(); throw new Refus('Trop d’essais.'); } this.quota('ip ' + c.ip, 150, 10); if (this.attente.length >= 80) throw new Refus('Beaucoup de monde se connecte. Réessaie dans quelques secondes.');
+    // toute une classe peut arriver en même temps : chacun son tour, deux calculs à la fois
+    if (this.calculs >= 2) await new Promise(ok => this.attente.push(ok)); else this.calculs++;
+    try { if (!c.ouvert) throw new Refus('Déconnecté.'); return await f(); } finally { const s = this.attente.shift(); if (s) s(); else this.calculs--; } }
   enLigne() { let n = 0; for (const c of this.clients) if (c.cle) n++; return n; }
 
   // 5 erreurs par pseudo et par adresse, 60 par pseudo toutes adresses confondues : un inconnu ne peut pas bloquer facilement le compte d'un autre
