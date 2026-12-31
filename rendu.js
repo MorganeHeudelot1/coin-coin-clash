@@ -98,7 +98,7 @@ function creer(canvas) {
       float t=al(floor(g*16.)),loin=clamp(1.-fwidth(g.x)*9.,0.,1.),j=gr(vec2(dot(g,vec2(.91,-.42))/3.4,k/3.),.006);
       return mix(vec3(.21,.19,.175)*(1.+(t-.5)*.7*loin),vec3(.5,.45,.38)*(1.+(t-.5)*.12*loin),m)*(1.-.35*j);}
     void main(){
-      if(mode==2.){s=vec4(monde>1.5?ciel(w.xy):monde>.5?baies(w.xy):fond(w.xy),1.);return;}
+      if(mode==2.){s=vec4(monde>1.5?ciel(w.xy*.67-vec2(0.,2.5)):monde>.5?baies(w.xy):fond(w.xy),1.);return;}
       vec3 b=c*teinte;if(lum>0.){s=vec4(b*lum,1.)*alpha;return;}
       vec3 N=normalize(gl_FrontFacing?n:-n),V=normalize(oeil-w),L=normalize(vec3(-.45,.8,.62)),H=normalize(L+V);float R=rug,me=metal,oc=1.;
       if(mode==1.){vec2 g=w.xz;float d=length(g);b=mix(BLEU*.5+.004,vec3(.35,.5,1.),gr(g,.008)*.16+gr(g/5.,.004)*.5);R=.42;me=0.;oc=mix(.35,1.,smoothstep(.6,1.6,max(abs(w.x)/9.5,abs(w.z+1.)/6.)));}

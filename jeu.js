@@ -93,7 +93,7 @@ const CAMPUS = (() => {
 const CLES = Object.keys(ARENES);
 function decor(t, monde, ar) {
   const o = { sansOmbre: 1, rug: .45 };
-  if (monde) { R.dessine(D.mur, M.id(), { mode: 2 }); R.dessine(D.tapis, M.t(0, -7.6, 0), { mode: 1 }); }
+  if (monde) { const l = monde === 2; R.dessine(D.mur, l ? M.t(0, 0, -34) : M.id(), { mode: 2 }); R.dessine(D.tapis, l ? M.suite(M.t(0, -7.6, 0), M.s(1.3, 1, 1.75)) : M.t(0, -7.6, 0), { mode: 1 }); }
   if (monde === 1) {
     for (const [x, z, a] of [[-22, -17, .35], [-16, -21, .15], [20, -16, -.4], [14, -21, -.15], [26, -19, -.5]]) { const m = M.suite(M.t(x, -7.6, z), M.ry(a)); R.dessine(D.baie, m, { sansOmbre: 1, rug: .3, metal: .4 }); R.dessine(D.voyants, m, { lum: 1.3 + .7 * Math.sin(t * 5 + x) * Math.sin(t * 2.3 + z), sansOmbre: 1 }); }
     R.dessine(D.cable, M.t(-1, 11.5, -15), o); R.dessine(D.cable, M.suite(M.t(3, 12.6, -17), M.s(1.2, .8, 1)), o);
